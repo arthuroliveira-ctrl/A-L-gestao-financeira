@@ -1,5 +1,5 @@
 // Estrutura de depois do login: barra inferior no celular, menu lateral no computador.
-import { h, icon } from '../ui.js';
+import { h, brandMark, icon } from '../ui.js';
 import { themeButton } from '../theme.js';
 import { isDemo } from '../api.js';
 import { href, parseHash } from '../router.js';
@@ -54,7 +54,7 @@ export function createShell({ me, email, onSignOut, onLinked }) {
     onclick: () => (ADD[at.route]?.[1] ?? (() => openEntry(at.route === 'receitas' ? 'income' : 'expense')))() }, icon('plus'), addLabel);
   const node = h('div', { class: 'shell' },
     h('header', { class: 'topbar' },
-      h('span', { class: 'brand' }, h('span', { class: 'mark mark-small', 'aria-hidden': 'true' }, h('span'), h('span')), 'A&L'),
+      h('span', { class: 'brand' }, brandMark(28), 'A&L'),
       h('div', { class: 'topbar-actions' }, account, themeButton())),
     h('nav', { class: 'nav', 'aria-label': 'Principal' }, add, links),
     stage, toast);

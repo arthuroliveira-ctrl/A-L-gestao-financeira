@@ -82,12 +82,9 @@ h2 { font-size: 1.125rem; line-height: 1.35; font-weight: 600; }
 :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 
 /* A marca: dois blocos lado a lado, os mesmos das barras divididas da visão Nós. */
-.mark { display: flex; align-items: flex-end; gap: 4px; }
-.mark span { width: 36px; height: 52px; background: var(--indigo); }
-.mark span + span { height: 36px; background: var(--coral); }
-.mark-small { gap: 2px; }
-.mark-small span { width: 9px; height: 14px; }
-.mark-small span + span { height: 10px; }
+.mark { display: block; flex: none; }
+.mark-indigo { fill: var(--indigo); }
+.mark-coral { fill: var(--coral); }
 
 .button {
   display: inline-flex;

@@ -1,10 +1,10 @@
 // Telas de antes de entrar: login, acesso negado, erro e configuração pendente.
-import { h, googleLogo } from '../ui.js';
+import { h, brandMark, googleLogo } from '../ui.js';
 import { themeButton } from '../theme.js';
 
 const gate = (...content) => h('main', { class: 'gate' },
   h('div', { class: 'gate-top' }, themeButton()),
-  h('div', { class: 'gate-body' }, h('div', { class: 'mark', 'aria-hidden': 'true' }, h('span'), h('span')), content));
+  h('div', { class: 'gate-body' }, brandMark(84), content));
 
 // Botão que fica ocupado durante a ação e volta se ela falhar.
 function actionButton(props, label, action, onError) {
@@ -26,7 +26,7 @@ export function loginView({ message, onSignIn }) {
   return h('main', { class: 'gate' },
     h('div', { class: 'gate-top' }, themeButton()),
     h('div', { class: 'gate-card' },
-    h('div', { class: 'mark', 'aria-hidden': 'true' }, h('span'), h('span')),
+    brandMark(84),
     h('h1', {}, 'A&L Gestão Financeira'),
     alert,
     actionButton({ class: 'button button-google' }, [googleLogo(), 'Entrar com Google'], onSignIn, fail),

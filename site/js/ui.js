@@ -32,6 +32,12 @@ const GOOGLE = [
   ['#EA4335', 'M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.1A11 11 0 0 0 2.2 7l3.7 2.9A6.6 6.6 0 0 1 12 5.4Z'],
 ];
 
+// A marca: ele em índigo, ela em coral. Os ícones saem daqui (scripts/icons.mjs).
+export const MARK = [
+  ['indigo', 'M8.25 3a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2ZM2.75 11.4h11V29H9.25v-7h-2v7h-4.5Z'],
+  ['coral', 'M22.75 5.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8ZM20.5 13.6h4.5L29.25 29h-13Z'],
+];
+
 function svg(size) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true' })) node.setAttribute(k, v);
@@ -47,6 +53,14 @@ export function icon(name, size = 22) {
   const node = svg(size);
   node.append(...ICONS[name].map((d) => path(d, { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8,
     'stroke-linecap': 'round', 'stroke-linejoin': 'round' })));
+  return node;
+}
+
+export function brandMark(size) {
+  const node = svg(size);
+  node.setAttribute('viewBox', '2 2 28 28');
+  node.setAttribute('class', 'mark');
+  node.append(...MARK.map(([color, d]) => path(d, { class: `mark-${color}` })));
   return node;
 }
 
