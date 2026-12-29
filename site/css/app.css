@@ -23,12 +23,12 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #111815;
-  --surface: #1a231e;
-  --ink: #e7eeea;
-  --muted: #a2b1a8;
-  --line: #2e3a33;
-  --control: #6f8077;
+  --page: #141416;
+  --surface: #1e1e21;
+  --ink: #ececee;
+  --muted: #a9a9b0;
+  --line: #333338;
+  --control: #7a7a82;
   --green: #62c795;
   --green-soft: #213a2d;
   --on-green: #0c1a13;
