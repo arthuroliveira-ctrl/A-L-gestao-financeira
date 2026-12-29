@@ -9,17 +9,28 @@ export async function rest(db, userId, method, url, body) {
   const [, kind, fn] = /\/rest\/v1\/(rpc\/)?([a-z_]+)$/.exec(url.pathname);
   try {
     if (kind) {
-      const [row] = await as(db, userId, `select public.${name(fn)}() as r`);
+      const args = Object.entries(body ?? {});
+      const list = args.map(([key], i) => `${name(key)} => $${i + 1}`);
+      const [row] = await as(db, userId, `select public.${name(fn)}(${list}) as r`, args.map(([, value]) => value));
       return { status: 200, json: row.r || null };
     }
     const table = `public.${name(fn)}`;
     const params = [];
     const where = [];
+    const compare = (column, op, arg) => {
+      if (op === 'is' || arg === 'true' || arg === 'false') return `t.${name(column)} is ${name(arg)}`;
+      if (op === 'in') return `(${arg.slice(1, -1).split(',').map((v) => compare(column, 'eq', v)).join(' or ')})`;
+      params.push(arg);
+      return `t.${name(column)} ${OPS[op]} $${params.length}`;
+    };
     for (const [key, value] of url.searchParams) {
       if (['select', 'order', 'offset', 'limit', 'columns'].includes(key)) continue;
+      if (key === 'or') {
+        where.push(`(${value.slice(1, -1).split(',').map((part) => compare(...part.split('.'))).join(' or ')})`);
+        continue;
+      }
       const [, op, arg] = /^(\w+)\.(.*)$/.exec(value);
-      params.push(arg);
-      where.push(`t.${name(key)} ${OPS[op]} $${params.length}`);
+      where.push(compare(key, op, arg));
     }
     const filter = where.length ? `where ${where.join(' and ')}` : '';
     const select = (url.searchParams.get('select') ?? '').split(/,(?![^(]*\))/).filter(Boolean).map((part) => {
@@ -31,12 +42,12 @@ export async function rest(db, userId, method, url, body) {
 
     let sql;
     if (method === 'GET') {
-      const order = (url.searchParams.get('order') ?? 'id').split(',').map((o) => {
+      const order = (url.searchParams.get('order') ?? '').split(',').filter(Boolean).map((o) => {
         const [column, dir = 'asc'] = o.split('.');
         return `t.${name(column)} ${name(dir)}`;
       });
       const limit = Number(url.searchParams.get('limit') ?? 1000);
-      sql = `select ${select} from ${table} t ${filter} order by ${order} limit ${Math.min(limit, 1000)} offset ${Number(url.searchParams.get('offset') ?? 0)}`;
+      sql = `select ${select} from ${table} t ${filter} ${order.length ? `order by ${order}` : ''} limit ${Math.min(limit, 1000)} offset ${Number(url.searchParams.get('offset') ?? 0)}`;
     } else if (method === 'DELETE') {
       sql = `delete from ${table} t ${filter} returning ${select || '1'}`;
     } else {

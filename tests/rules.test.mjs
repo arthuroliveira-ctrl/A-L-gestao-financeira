@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMoney, formatMoney } from '../site/js/money.js';
 import { addMonths, defaultDate, monthLabel, monthOf, monthRange, monthsBetween, todayIn } from '../site/js/dates.js';
-import { byCategory, evolution, monthSummary } from '../site/js/summary.js';
+import { balance, byCategory, byCategoryAndPerson, evolution, forPerson, half, mergeCategories, monthSummary, sum } from '../site/js/summary.js';
 
 test('lê valores digitados em centavos exatos', () => {
   const cases = { '50': 5000, '12,5': 1250, '12,50': 1250, '1.234,56': 123456, '1.234': 123400, '1234.56': 123456,
@@ -72,4 +72,45 @@ test('evolução traz 6 meses, com zero onde não há nada', () => {
   assert.deepEqual(rows.map((r) => r.month), ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
   assert.deepEqual(rows[0], { month: '2026-07', income: 0, expense: 0 });
   assert.deepEqual(rows[4], { month: '2026-11', income: 400000, expense: 10000 });
+});
+
+// Ana pagou 100,01 e dividiu; Leo pagou 60,00 e a parte da Ana é 45,00; Leo gastou 10,00 sozinho.
+const shared = [
+  { id: 1, user_id: 'ana', partner_id: 'leo', split: true, amount_cents: 10001, partner_share_cents: 5000, category_id: 'a-lazer', occurred_on: '2026-12-01' },
+  { id: 2, user_id: 'leo', partner_id: 'ana', split: true, amount_cents: 6000, partner_share_cents: 4500, category_id: 'l-lazer', occurred_on: '2026-12-02' },
+  { id: 3, user_id: 'leo', partner_id: null, split: false, amount_cents: 1000, partner_share_cents: 0, category_id: 'l-pets', occurred_on: '2026-12-03' },
+];
+
+test('cada pessoa conta só a sua parte, e as partes somam o total', () => {
+  assert.deepEqual(forPerson(shared, 'ana').map((r) => [r.id, r.amount_cents]), [[1, 5001], [2, 4500]]);
+  assert.deepEqual(forPerson(shared, 'leo').map((r) => [r.id, r.amount_cents]), [[1, 5000], [2, 1500], [3, 1000]]);
+  assert.equal(sum(forPerson(shared, 'ana')) + sum(forPerson(shared, 'leo')), sum(shared));
+  assert.equal(forPerson(shared, 'ana')[0].original, shared[0]);
+});
+
+test('quem pagou tudo para o outro ainda vê o lançamento, com parte zero', () => {
+  const gift = [{ user_id: 'ana', partner_id: 'leo', split: true, amount_cents: 500, partner_share_cents: 500 }];
+  assert.equal(forPerson(gift, 'ana')[0].amount_cents, 0);
+});
+
+test('metade: o centavo que sobra fica com quem pagou', () => {
+  assert.equal(half(10001), 5000);
+  assert.equal(half(1), 0);
+  assert.equal(half(200), 100);
+});
+
+test('saldo do acerto é o líquido, visto pelos dois lados', () => {
+  assert.equal(balance(shared, 'ana'), 500); // Leo deve 50,00 e Ana deve 45,00
+  assert.equal(balance(shared, 'leo'), -500);
+  assert.equal(balance([], 'ana'), 0);
+});
+
+test('categorias de mesmo nome dos dois viram uma só', () => {
+  const merged = mergeCategories([{ id: 'a-lazer', name: 'Lazer' }], [{ id: 'l-lazer', name: ' lazer' }, { id: 'l-pets', name: 'Pets' }]);
+  assert.deepEqual(merged.map((c) => [c.id, c.name, c.ids]), [['a-lazer', 'Lazer', ['a-lazer', 'l-lazer']], ['l-pets', 'Pets', ['l-pets']]]);
+  assert.deepEqual(byCategory('2026-12', forPerson(shared, 'ana'), merged).map((c) => [c.name, c.total]), [['Lazer', 9501]]);
+  assert.deepEqual(byCategoryAndPerson('2026-12', shared, merged, ['ana', 'leo']), [
+    { id: 'a-lazer', name: 'Lazer', total: 16001, parts: [9501, 6500] },
+    { id: 'l-pets', name: 'Pets', total: 1000, parts: [0, 1000] },
+  ]);
 });

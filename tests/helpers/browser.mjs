@@ -19,7 +19,7 @@ after(async () => {
 });
 export const siteUrl = () => server.url;
 
-export async function open({ configured = true, session = false, bootstrap = ALLOWED, status = 200, width = 360, scheme = 'light', query = '', db = null } = {}) {
+export async function open({ configured = true, session = false, bootstrap = ALLOWED, status = 200, width = 360, scheme = 'light', query = '', db = null, user = USER } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 740 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', colorScheme: scheme });
   const page = await ctx.newPage();
   page.errors = [];
@@ -33,7 +33,7 @@ export async function open({ configured = true, session = false, bootstrap = ALL
     if (page.offline && url.includes('/rest/')) return r.abort();
     if (db && url.includes('/rest/')) {
       const req = r.request();
-      const { status, json } = await rest(db, USER.id, req.method(), new URL(url), req.postDataJSON());
+      const { status, json } = await rest(db, user.id, req.method(), new URL(url), req.postDataJSON());
       return r.fulfill({ status, headers, json });
     }
     if (url.includes('/rpc/bootstrap')) return r.fulfill({ status, headers, json: bootstrap });
@@ -48,7 +48,7 @@ export async function open({ configured = true, session = false, bootstrap = ALL
     const exp = Math.floor(Date.now() / 1000) + 3600;
     localStorage.setItem('sb-teste-auth-token', JSON.stringify({ user, token_type: 'bearer', refresh_token: 'r',
       access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, exp })}.x`, expires_in: 3600, expires_at: exp }));
-  }, USER);
+  }, user);
   await page.goto(server.url + query);
   return page;
 }

@@ -16,18 +16,21 @@ function actionButton(props, label, action, onError) {
   return button;
 }
 
+// Só a marca, o botão e o aviso, numa caixa de cor própria.
 export function loginView({ message, onSignIn }) {
   const alert = h('p', { class: 'notice', role: 'alert', hidden: !message }, message ?? '');
   const fail = () => {
     alert.textContent = 'Não foi possível abrir o login do Google. Verifique sua conexão e tente de novo.';
     alert.hidden = false;
   };
-  return gate(
+  return h('main', { class: 'gate' },
+    h('div', { class: 'gate-top' }, themeButton()),
+    h('div', { class: 'gate-card' },
+    h('div', { class: 'mark', 'aria-hidden': 'true' }, h('span'), h('span')),
     h('h1', {}, 'A&L Gestão Financeira'),
-    h('p', { class: 'lead' }, 'O dinheiro de cada um e o dos dois, no mesmo lugar.'),
     alert,
     actionButton({ class: 'button button-google' }, [googleLogo(), 'Entrar com Google'], onSignIn, fail),
-    h('p', { class: 'hint' }, 'Acesso restrito às contas autorizadas.'));
+    h('p', { class: 'hint' }, 'Acesso restrito às contas autorizadas')));
 }
 
 export const deniedView = ({ email, onSignOut }) => gate(

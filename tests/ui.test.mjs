@@ -14,6 +14,15 @@ test('visitante vê só o login, e o botão leva ao Google com a volta no subcam
   const button = page.getByRole('button', { name: 'Entrar com Google' });
   await button.waitFor();
   assert.equal(await page.getByRole('navigation').count(), 0);
+  await page.getByText('Acesso restrito às contas autorizadas').waitFor();
+  assert.equal(await page.getByText('no mesmo lugar').count(), 0);
+  // Tudo dentro de uma caixa centralizada, de cor diferente do fundo.
+  const box = await page.locator('.gate-card').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { off: Math.abs(r.left + r.width / 2 - innerWidth / 2), color: getComputedStyle(el).backgroundColor, page: getComputedStyle(document.body).backgroundColor,
+      holds: Boolean(el.querySelector('.mark') && el.querySelector('.button-google') && el.querySelector('.hint')) };
+  });
+  assert.ok(box.holds && box.off < 1 && box.color !== box.page, JSON.stringify(box));
   assert.ok(await noOverflow(page));
   const [req] = await Promise.all([page.waitForRequest(/\/authorize/), button.click()]);
   const url = new URL(req.url());

@@ -3,6 +3,8 @@ import { currentMonth } from './dates.js';
 
 export const ROUTES = ['painel', 'receitas', 'despesas', 'categorias', 'conta'];
 
+const VIEWS = ['eu', 'parceiro', 'nos'];
+
 export function parseHash(hash, now = currentMonth()) {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?');
   const params = new URLSearchParams(query);
@@ -11,11 +13,13 @@ export function parseHash(hash, now = currentMonth()) {
     route: ROUTES.includes(path) ? path : 'painel',
     month: /^20\d\d-(0[1-9]|1[0-2])$/.test(month) ? month : now,
     category: params.get('categoria'),
+    view: VIEWS.includes(params.get('visao')) ? params.get('visao') : 'eu',
   };
 }
 
-export function href(route, { month, category } = {}, now = currentMonth()) {
+export function href(route, { month, category, view } = {}, now = currentMonth()) {
   const params = new URLSearchParams();
+  if (view && view !== 'eu') params.set('visao', view);
   if (month && month !== now) params.set('mes', month);
   if (category) params.set('categoria', category);
   return `#/${route}${params.size ? `?${params}` : ''}`;

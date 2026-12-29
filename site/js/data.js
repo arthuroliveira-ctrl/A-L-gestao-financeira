@@ -1,5 +1,6 @@
 // Leitura e gravação no Supabase. Quem decide o que cada um pode fazer é o banco.
 import { client } from './api.js';
+import { mergeCategories } from './summary.js';
 import { addMonths, currentMonth, monthOf, monthRange } from './dates.js';
 
 const PAGE = 1000; // o Supabase corta respostas maiores que isto
@@ -36,32 +37,46 @@ async function ensureRecurrences() {
   materialized = month;
 }
 
-const between = (table, columns, userId, field, from, to) => all(() => client.from(table).select(columns)
-  .eq('user_id', userId).gte(field, from).lt(field, to).order(field, { ascending: false }).order('id'));
+// `people` são os donos dos dados na visão atual: uma pessoa ou as duas.
+const between = (table, columns, field, from, to, scope) => all(() => scope(client.from(table).select(columns))
+  .gte(field, from).lt(field, to).order(field, { ascending: false }).order('id'));
+const ownedBy = (people) => (query) => query.in('user_id', people);
+// Na visão de uma pessoa entram também as despesas que o outro pagou e dividiu com ela.
+const expensesOf = (people) => (query) => (people.length > 1 ? query.in('user_id', people)
+  : query.or(`user_id.eq.${people[0]},partner_id.eq.${people[0]}`));
 
-export const loadCategories = (userId) => all(() => client.from('categories').select('id,name,archived')
+const SHARES = 'user_id,partner_id,split,amount_cents,partner_share_cents';
+
+export const loadCategories = (userId) => all(() => client.from('categories').select('id,name,archived,owner_id')
   .eq('owner_id', userId).order('position').order('name').order('id'));
 
-export async function loadPanel(userId, month) {
+// Categorias dos dois, com as da primeira pessoa mandando na ordem e na cor.
+export async function loadSharedCategories([first, second]) {
+  return mergeCategories(await loadCategories(first), second ? await loadCategories(second) : []);
+}
+
+export async function loadPanel({ people, owners, month }) {
   await ensureRecurrences();
   const from = `${addMonths(month, -5)}-01`;
   const [, to] = monthRange(month);
   const [categories, incomes, expenses, investments] = await Promise.all([
-    loadCategories(userId),
-    between('incomes', 'amount_cents,occurred_on', userId, 'occurred_on', from, to),
-    between('expenses', 'amount_cents,occurred_on,category_id', userId, 'occurred_on', from, to),
-    between('investments', 'amount_cents,invested_on', userId, 'invested_on', from, to),
+    loadSharedCategories(owners),
+    between('incomes', 'user_id,amount_cents,occurred_on', 'occurred_on', from, to, ownedBy(people)),
+    between('expenses', `${SHARES},occurred_on,category_id`, 'occurred_on', from, to, expensesOf(people)),
+    between('investments', 'user_id,amount_cents,invested_on', 'invested_on', from, to, ownedBy(people)),
   ]);
   return { categories, incomes, expenses, investments };
 }
 
-const COMMON = 'id,amount_cents,description,occurred_on,recurrence_id,recurrence:recurrences(end_month)';
-export async function loadEntries(type, userId, month) {
+const COMMON = 'id,user_id,amount_cents,description,occurred_on,recurrence_id,recurrence:recurrences(end_month)';
+export async function loadEntries(type, people, month) {
   await ensureRecurrences();
-  return between(TABLES[type], `${COMMON},${type === 'expense' ? 'category_id' : 'kind'}`, userId, 'occurred_on', ...monthRange(month));
+  return type === 'expense'
+    ? between('expenses', `${COMMON},category_id,partner_id,split,partner_share_cents,settlement_id`, 'occurred_on', ...monthRange(month), expensesOf(people))
+    : between('incomes', `${COMMON},kind`, 'occurred_on', ...monthRange(month), ownedBy(people));
 }
 
-// `values` traz as colunas comuns às duas tabelas mais category_id ou kind.
+// `values` traz as colunas comuns às duas tabelas mais as da despesa ou kind.
 export async function createEntry(type, userId, values, repeat) {
   if (!repeat) return run(client.from(TABLES[type]).insert({ user_id: userId, ...values }));
   const { occurred_on: date, kind, ...rest } = values;
@@ -92,6 +107,25 @@ export const deleteEntry = (type, entry) => changeOne(client.from(TABLES[type]).
 
 export const createCategory = (userId, name) => run(client.from('categories').insert({ owner_id: userId, name }));
 export const updateCategory = (id, values) => changeOne(client.from('categories').update(values).eq('id', id));
+
+// ---- casal: a RLS só devolve o que é meu ou do meu parceiro
+export async function loadSettlement() {
+  await ensureRecurrences();
+  const [pending, last] = await Promise.all([
+    all(() => client.from('expenses').select('id,user_id,partner_share_cents').eq('split', true).is('settlement_id', null).order('id')),
+    run(client.from('settlements').select('id,to_user,amount_cents,created_at').order('created_at', { ascending: false }).limit(1)),
+  ]);
+  return { pending, last: last[0] ?? null };
+}
+export const settleUp = (cents) => run(client.rpc('settle_up', { p_expected_cents: cents }));
+export const undoSettlement = (id) => run(client.rpc('undo_settlement', { p_id: id }));
+
+export async function loadInvite(userId) {
+  const [invite] = await run(client.from('couple_invites').select('code,expires_at').eq('created_by', userId));
+  return invite && new Date(invite.expires_at) > new Date() ? invite : null;
+}
+export const createInvite = () => run(client.rpc('create_invite'));
+export const acceptInvite = (code) => run(client.rpc('accept_invite', { p_code: code }));
 
 export function errorMessage(error) {
   if (error.code === '23505') return 'Já existe uma categoria com esse nome. Confira também as arquivadas.';

@@ -1,7 +1,8 @@
 // Formulário único de lançamento: cria e edita receitas e despesas.
 import { h, icon } from '../ui.js';
-import { parseMoney, moneyInput } from '../money.js';
+import { formatMoney, parseMoney, moneyInput } from '../money.js';
 import { currentMonth, defaultDate, monthLabel, monthOf, monthsBetween } from '../dates.js';
+import { half } from '../summary.js';
 import { createEntry, deleteEntry, errorMessage, isRepeating, loadCategories, stopRepeating, updateEntry } from '../data.js';
 
 const KINDS = { salary: 'Salário', other: 'Outra receita' };
@@ -32,10 +33,11 @@ const toggle = (label, hint) => {
   return { input, node: h('label', { class: 'check' }, input, h('span', {}, label, hint && h('small', {}, hint))) };
 };
 
-export async function openEntryDialog({ userId, month, type: initialType, entry, onDone }) {
+export async function openEntryDialog({ userId, partner, month, type: initialType, entry, onDone }) {
   let type = initialType;
   let busy = false;
   const repeating = isRepeating(entry);
+  const settled = Boolean(entry?.settlement_id); // o banco não deixa mudar valores já acertados
 
   const amount = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', class: 'amount', value: entry && moneyInput(entry.amount_cents) });
   const category = h('select', {}, h('option', { value: '' }, 'Carregando…'));
@@ -50,6 +52,39 @@ export async function openEntryDialog({ userId, month, type: initialType, entry,
     date: field('Data', date, () => (date.value && date.validity.valid ? null : 'Escolha uma data válida.')),
     description: field('Descrição (opcional)', description),
   };
+
+  // Dividir: digita-se só a parte do parceiro; a minha é o resto, então a soma sempre fecha.
+  const name = partner?.display_name;
+  const split = toggle(`Dividir com ${name}`, 'Você paga e o app calcula o acerto.');
+  split.input.checked = Boolean(entry?.split);
+  const share = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: entry?.split && (moneyInput(entry.partner_share_cents)) });
+  let custom = Boolean(entry?.split) && entry.partner_share_cents !== half(entry.amount_cents);
+  const divides = () => Boolean(partner) && type === 'expense' && split.input.checked;
+  const keepsZero = () => entry?.split && entry.partner_share_cents === 0 && share.value.trim() === moneyInput(0);
+  const shareCents = () => (keepsZero() ? 0 : parseMoney(share.value));
+  fields.share = field(`Parte de ${name}`, share, () => {
+    const total = parseMoney(amount.value);
+    if (!divides() || !total) return null; // sem total, o erro fica no campo Valor
+    if (!custom) return null;
+    if (shareCents() === null) return `Digite a parte de ${name}, como 25,90.`;
+    return shareCents() > total ? `A parte de ${name} pode ser no máximo ${formatMoney(total)}.` : null;
+  });
+  const mine = h('span');
+  const equal = h('button', { type: 'button', class: 'link', onclick: () => { custom = false; paintSplit(); } }, 'Dividir em partes iguais');
+  const shareBox = h('div', { class: 'split-box' }, fields.share.node, h('p', { class: 'split-mine' }, mine, equal));
+  function paintSplit() {
+    const total = parseMoney(amount.value);
+    shareBox.hidden = !divides();
+    if (!custom) { share.value = total ? moneyInput(half(total)) : ''; fields.share.validate(); }
+    const partnerPart = custom ? shareCents() : total && half(total);
+    mine.textContent = total && partnerPart !== null && partnerPart <= total ? `Sua parte: ${formatMoney(total - partnerPart)}` : 'Sua parte é o que resta do total.';
+    equal.hidden = !custom || settled;
+  }
+  split.input.addEventListener('change', paintSplit);
+  amount.addEventListener('input', paintSplit);
+  share.addEventListener('input', () => { custom = true; paintSplit(); });
+  share.addEventListener('blur', () => { const cents = parseMoney(share.value); if (cents) share.value = moneyInput(cents); });
+  if (settled) for (const control of [amount, share, split.input]) control.disabled = true;
   amount.addEventListener('blur', () => { const cents = parseMoney(amount.value); if (cents) amount.value = moneyInput(cents); });
 
   const repeatHint = h('small');
@@ -77,6 +112,8 @@ export async function openEntryDialog({ userId, month, type: initialType, entry,
     save.textContent = `Salvar ${NOUN[type]}`;
     fields.category.node.hidden = type !== 'expense';
     fields.kind.node.hidden = type !== 'income';
+    split.node.hidden = !partner || type !== 'expense';
+    paintSplit();
   }
 
   // Executa uma gravação por vez; se falhar, o que foi digitado continua na tela.
@@ -109,7 +146,9 @@ export async function openEntryDialog({ userId, month, type: initialType, entry,
       amount_cents: parseMoney(amount.value),
       occurred_on: date.value,
       description: description.value.trim() || fallback,
-      ...(type === 'expense' ? { category_id: category.value } : { kind: kind.value }),
+      ...(type === 'expense'
+        ? { category_id: category.value, split: divides(), partner_share_cents: divides() ? (custom ? shareCents() : half(parseMoney(amount.value))) : 0 }
+        : { kind: kind.value }),
     };
     const where = monthOf(date.value) === month ? '' : ` em ${monthLabel(monthOf(date.value))}`;
     submit(save, () => (entry
@@ -118,9 +157,10 @@ export async function openEntryDialog({ userId, month, type: initialType, entry,
   }
 
   const form = h('form', { novalidate: true, onsubmit: onSubmit },
-    !entry && types, fields.amount.node, fields.category.node, fields.kind.node, fields.date.node, fields.description.node,
+    !entry && types, settled && h('p', { class: 'notice' }, 'Esta despesa já foi acertada. Para mudar o valor ou apagar, desfaça o acerto no painel.'),
+    fields.amount.node, partner && split.node, partner && shareBox, fields.category.node, fields.kind.node, fields.date.node, fields.description.node,
     !entry && repeat.node, repeating && next.node, alert,
-    h('div', { class: 'actions' }, save, entry && h('button', { type: 'button', class: 'button button-quiet', onclick: askDelete }, 'Apagar')));
+    h('div', { class: 'actions' }, save, entry && !settled && h('button', { type: 'button', class: 'button button-quiet', onclick: askDelete }, 'Apagar')));
 
   function askDelete() {
     alert.hidden = true;
@@ -152,7 +192,7 @@ export async function openEntryDialog({ userId, month, type: initialType, entry,
   paintRepeat();
   document.body.append(dialog);
   dialog.showModal();
-  amount.focus();
+  (settled ? description : amount).focus();
 
   try {
     const list = await loadCategories(userId);

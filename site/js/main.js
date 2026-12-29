@@ -1,5 +1,6 @@
 import { loginError } from './login-error.js'; // antes de api.js: o cliente lê a URL ao ser criado
 import { client, isConfigured, signIn, signOut, bootstrap } from './api.js';
+import { parseHash } from './router.js';
 import { resetData } from './data.js';
 import { deniedView, errorView, loadingView, loginView, setupView } from './views/gate.js';
 import { createShell } from './views/shell.js';
@@ -19,7 +20,7 @@ function render() {
   if (!me) return show(loadingView());
   if (!me.allowed) return show(deniedView({ email: user.email, onSignOut: signOut }));
   resetData();
-  shell = createShell({ me, email: user.email, onSignOut: signOut });
+  shell = createShell({ me, email: user.email, onSignOut: signOut, onLinked: load });
   show(shell.node);
   shell.render({ initial: true });
 }
@@ -57,5 +58,16 @@ if (!isConfigured) {
 } else {
   // setTimeout: chamar o Supabase dentro deste callback pode travar o cliente.
   client.auth.onAuthStateChange((_event, session) => setTimeout(onSession, 0, session));
+  // Ao voltar para o app, busca o que o parceiro lançou (ou se ele aceitou o convite).
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || !shell || document.querySelector('dialog')) return;
+    if (!me.partner) {
+      const current = shell;
+      const fresh = await bootstrap().catch(() => null);
+      if (shell !== current || document.querySelector('dialog')) return;
+      if (fresh?.partner) { me = fresh; return render(); }
+    }
+    if (['painel', 'receitas', 'despesas'].includes(parseHash(location.hash).route)) shell.render({ silent: true });
+  });
   addEventListener('hashchange', () => shell?.render());
 }
