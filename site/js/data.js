@@ -109,6 +109,20 @@ export const deleteEntry = (type, entry) => changeOne(client.from(TABLES[type]).
 export const createCategory = (userId, name) => run(client.from('categories').insert({ owner_id: userId, name }));
 export const updateCategory = (id, values) => changeOne(client.from('categories').update(values).eq('id', id));
 
+// Tabela inteira, para exportar. A RLS limita ao que é meu e do meu parceiro.
+const EXPORT_COLUMNS = {
+  incomes: 'id,user_id,kind,amount_cents,description,occurred_on,recurrence_id',
+  expenses: 'id,user_id,partner_id,category_id,amount_cents,description,occurred_on,split,partner_share_cents,settlement_id,recurrence_id',
+  categories: 'id,name',
+  investments: 'id,user_id,type,institution,amount_cents,invested_on,cdi_percent,current_balance_cents,balance_updated_on',
+  goals: 'id,owner_id,couple_id,name,target_cents,initial_cents,term_months,monthly_cents,start_on,archived',
+  goal_contributions: 'id,goal_id,user_id,amount_cents,contributed_on',
+};
+export async function loadTable(table, order) {
+  await ensureRecurrences();
+  return all(() => client.from(table).select(EXPORT_COLUMNS[table]).order(order).order('id'));
+}
+
 // ---- investimentos
 export const loadInvestments = (people) => all(() => client.from('investments')
   .select('id,user_id,type,institution,amount_cents,invested_on,cdi_percent,current_balance_cents,balance_updated_on')

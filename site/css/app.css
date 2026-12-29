@@ -277,6 +277,9 @@ h2 { font-size: 1.125rem; line-height: 1.35; font-weight: 600; }
 .panel .last-settlement { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: 0.875rem; }
 .invite-code { color: var(--ink) !important; font-size: 1.5rem; font-weight: 650; letter-spacing: 0.08em; user-select: all; overflow-wrap: anywhere; }
 
+/* Exportar */
+.exports { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; width: 100%; }
+
 /* Listas */
 .filters { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; }
 .filters .field { flex: 1 1 180px; max-width: 280px; }

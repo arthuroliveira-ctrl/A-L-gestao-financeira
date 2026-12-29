@@ -1,5 +1,7 @@
 import { h } from '../ui.js';
 import { dayLabel, todayIn } from '../dates.js';
+import { buildExport, EXPORTS } from '../export.js';
+import { saveFile } from '../csv.js';
 import { acceptInvite, createInvite, errorMessage, loadInvite } from '../data.js';
 
 const person = (p) => [h('span', { class: `dot dot-${p.color}`, 'aria-hidden': 'true' }), p.display_name];
@@ -46,6 +48,31 @@ function coupleSection(invite, ctx) {
     h('h3', {}, 'Recebeu um código?'), accept);
 }
 
+function exportSection({ both, notify }) {
+  let busy = false;
+  const button = (name) => {
+    const node = h('button', { type: 'button', class: 'button button-quiet', onclick: async () => {
+      if (busy) return;
+      busy = true;
+      node.setAttribute('aria-busy', 'true');
+      try {
+        const { file, content, count } = await buildExport(name, both);
+        if (count) await saveFile(file, content);
+        notify(count ? `${name}: ${count === 1 ? '1 linha exportada' : `${count} linhas exportadas`}.` : `${name}: ainda não há nada para exportar.`);
+      } catch (error) {
+        console.error(error);
+        notify('Não foi possível exportar. Verifique sua conexão e tente de novo.');
+      }
+      busy = false;
+      node.removeAttribute('aria-busy');
+    } }, name);
+    return node;
+  };
+  return h('section', { class: 'panel' }, h('h2', {}, 'Exportar em CSV'),
+    h('p', {}, `Baixe para abrir no Excel ou no Google Planilhas, ou para guardar uma cópia.${both.length > 1 ? ' Os arquivos trazem os lançamentos de vocês dois.' : ''}`),
+    h('div', { class: 'exports' }, Object.keys(EXPORTS).map(button)));
+}
+
 export async function conta(ctx) {
   const { me, email, onSignOut } = ctx;
   const invite = me.partner ? null : await loadInvite(me.profile.id);
@@ -58,5 +85,6 @@ export async function conta(ctx) {
         me.partner && h('div', {}, h('dt', {}, 'Vínculo com'), h('dd', {}, person(me.partner)))),
       h('button', { type: 'button', class: 'button button-quiet', onclick: onSignOut }, 'Sair')),
     !me.partner && coupleSection(invite, ctx),
+    exportSection(ctx),
   ].filter(Boolean);
 }

@@ -29,6 +29,7 @@ Aqui, uma despesa dividida é um lançamento só. Na visão de cada pessoa entra
 - **Divisão de contas**, meio a meio ou com outros valores, e acerto de quem deve a quem.
 - **Investimentos**, com saldo atualizado à mão.
 - **Metas com plano:** quanto guardar por mês, em que dia, onde aplicar e quando revisar. Compara poupança, Tesouro Selic, CDB e LCI/LCA pelo valor líquido, com taxas do Banco Central.
+- **Exportação em CSV**, pronta para o Excel em português.
 - Temas claro e escuro, navegação por teclado e instalação no celular.
 
 As simulações são educativas e não são recomendação de investimento.

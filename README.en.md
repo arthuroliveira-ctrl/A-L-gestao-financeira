@@ -29,6 +29,7 @@ Here, a shared expense is a single record. Each person's view includes only thei
 - **Bill splitting**, evenly or by custom amounts, and a running balance of who owes whom.
 - **Investments**, with manually updated balances.
 - **Goals with a plan:** how much to save each month, on which day, where to invest and when to review. It compares four common Brazilian fixed-income options by net return, using Central Bank rates.
+- **CSV export**, formatted for Brazilian spreadsheets.
 - Light and dark themes, keyboard navigation, and installable on phones.
 
 Simulations are educational and are not investment advice.
