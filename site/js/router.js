@@ -1,7 +1,7 @@
 // Navegação por hash: funciona no subcaminho do GitHub Pages sem regra de servidor.
 import { currentMonth } from './dates.js';
 
-export const ROUTES = ['painel', 'receitas', 'despesas', 'categorias', 'conta'];
+export const ROUTES = ['painel', 'receitas', 'despesas', 'investimentos', 'categorias', 'conta'];
 
 const VIEWS = ['eu', 'parceiro', 'nos'];
 

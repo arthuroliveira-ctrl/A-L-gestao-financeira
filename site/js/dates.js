@@ -25,4 +25,5 @@ export const defaultDate = (month, today = todayIn()) => (month === monthOf(toda
 
 export const monthLabel = (month) => LONG.format(utc(`${month}-01`));
 export const monthShort = (month) => SHORT.format(utc(`${month}-01`)).replace('.', '');
+export const dateLabel = (date) => date.split('-').reverse().join('/');
 export const dayLabel = (date) => DAY.format(utc(date)).replace('.', '');

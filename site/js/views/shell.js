@@ -5,6 +5,7 @@ import { href, parseHash } from '../router.js';
 import { openEntryDialog } from './entry-dialog.js';
 import { failure } from './parts.js';
 import { conta } from './conta.js';
+import { investimentos, openInvestmentDialog } from './investimentos.js';
 import { painel } from './painel.js';
 import { despesas, receitas } from './lancamentos.js';
 import { categorias } from './categorias.js';
@@ -13,10 +14,10 @@ const NAV = [
   { route: 'painel', label: 'Painel', icon: 'home' },
   { route: 'receitas', label: 'Receitas', icon: 'in' },
   { route: 'despesas', label: 'Despesas', icon: 'out' },
-  { route: 'conta', label: 'Conta', icon: 'user' },
+  { route: 'investimentos', label: 'Investir', icon: 'invest' },
 ];
 
-const PAGES = { painel, receitas, despesas, categorias, conta };
+const PAGES = { painel, receitas, despesas, investimentos, categorias, conta };
 
 export function createShell({ me, email, onSignOut, onLinked }) {
   let at;
@@ -38,13 +39,16 @@ export function createShell({ me, email, onSignOut, onLinked }) {
   };
   const toast = h('p', { class: 'toast', role: 'status' });
   const links = NAV.map((item) => h('a', {}, icon(item.icon), item.label));
-  const add = h('button', { type: 'button', class: 'add', 'data-key': 'lancar', onclick: () => openEntry(at.route === 'receitas' ? 'income' : 'expense') },
-    icon('plus'), h('span', {}, 'Lançar'));
+  const account = h('a', { class: 'icon-button', 'aria-label': 'Conta', title: 'Conta' }, icon('user'));
+  const addLabel = h('span', {}, 'Lançar');
+  const ADD = { investimentos: ['Investir', () => openInvestment()] };
+  const add = h('button', { type: 'button', class: 'add', 'data-key': 'lancar',
+    onclick: () => (ADD[at.route]?.[1] ?? (() => openEntry(at.route === 'receitas' ? 'income' : 'expense')))() }, icon('plus'), addLabel);
   const node = h('div', { class: 'shell' },
     h('header', { class: 'topbar' },
       h('span', { class: 'brand' }, h('span', { class: 'mark mark-small', 'aria-hidden': 'true' }, h('span'), h('span')), 'A&L'),
-      themeButton()),
-    h('nav', { class: 'nav', 'aria-label': 'Principal' }, links[0], links[1], add, links[2], links[3]),
+      h('div', { class: 'topbar-actions' }, account, themeButton())),
+    h('nav', { class: 'nav', 'aria-label': 'Principal' }, add, links),
     stage, toast);
 
   function notify(message) {
@@ -56,6 +60,8 @@ export function createShell({ me, email, onSignOut, onLinked }) {
   function openEntry(type, entry) {
     openEntryDialog({ userId: profile.id, partner, month: at.month, type, entry, onDone: refresh });
   }
+
+  const openInvestment = (investment) => openInvestmentDialog({ userId: profile.id, month: at.month, investment, onDone: refresh });
 
   // Troca o conteúdo sem perder o lugar de quem usa teclado ou leitor de tela.
   function show(content, moved) {
@@ -75,6 +81,9 @@ export function createShell({ me, email, onSignOut, onLinked }) {
       const active = item.route === at.route || (item.route === 'despesas' && at.route === 'categorias');
       if (active) links[i].setAttribute('aria-current', 'page'); else links[i].removeAttribute('aria-current');
     });
+    addLabel.textContent = ADD[at.route]?.[0] ?? 'Lançar';
+    account.href = href('conta', { month: at.month, view: at.view });
+    if (at.route === 'conta') account.setAttribute('aria-current', 'page'); else account.removeAttribute('aria-current');
     views.forEach(([view], i) => {
       const personal = ['conta', 'categorias'].includes(at.route); // telas só minhas: o seletor leva aos dados
       viewLinks[i].href = href(personal ? 'painel' : at.route, { month: at.month, view });
@@ -90,7 +99,7 @@ export function createShell({ me, email, onSignOut, onLinked }) {
     try {
       const person = at.view === 'parceiro' ? partner : profile;
       content = await PAGES[at.route]({
-        ...at, me, person, both, email, onSignOut, onLinked, openEntry, refresh, notify,
+        ...at, me, person, both, email, onSignOut, onLinked, openEntry, openInvestment, refresh, notify,
         people: at.view === 'nos' ? both.map((p) => p.id) : [person.id],
         owners: [person, ...both.filter((p) => p !== person)].map((p) => p.id), // donos das categorias
       });

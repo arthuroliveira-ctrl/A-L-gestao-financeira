@@ -67,7 +67,7 @@ if (!isConfigured) {
       if (shell !== current || document.querySelector('dialog')) return;
       if (fresh?.partner) { me = fresh; return render(); }
     }
-    if (['painel', 'receitas', 'despesas'].includes(parseHash(location.hash).route)) shell.render({ silent: true });
+    if (!['conta', 'categorias'].includes(parseHash(location.hash).route)) shell.render({ silent: true });
   });
   addEventListener('hashchange', () => shell?.render());
 }

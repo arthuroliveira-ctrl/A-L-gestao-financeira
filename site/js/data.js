@@ -108,6 +108,15 @@ export const deleteEntry = (type, entry) => changeOne(client.from(TABLES[type]).
 export const createCategory = (userId, name) => run(client.from('categories').insert({ owner_id: userId, name }));
 export const updateCategory = (id, values) => changeOne(client.from('categories').update(values).eq('id', id));
 
+// ---- investimentos
+export const loadInvestments = (people) => all(() => client.from('investments')
+  .select('id,user_id,type,institution,amount_cents,invested_on,cdi_percent,current_balance_cents,balance_updated_on')
+  .in('user_id', people).order('invested_on', { ascending: false }).order('id'));
+export const saveInvestment = (userId, id, values) => (id
+  ? changeOne(client.from('investments').update(values).eq('id', id))
+  : run(client.from('investments').insert({ user_id: userId, ...values })));
+export const deleteInvestment = (id) => changeOne(client.from('investments').delete().eq('id', id));
+
 // ---- casal: a RLS só devolve o que é meu ou do meu parceiro
 export async function loadSettlement() {
   await ensureRecurrences();

@@ -59,3 +59,15 @@ export function evolution(month, { incomes, expenses }) {
   return Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5)).map((m) => (
     { month: m, income: sum(inMonth(incomes, m)), expense: sum(inMonth(expenses, m)) }));
 }
+
+// Sem saldo informado, vale o que foi aportado (e não conta como rendimento).
+export function portfolio(items) {
+  const value = (item) => item.current_balance_cents ?? item.amount_cents;
+  const total = (rows) => rows.reduce((all, item) => all + value(item), 0);
+  const invested = sum(items);
+  const balance = total(items);
+  const types = [...new Set(items.map((i) => i.type))]
+    .map((type) => ({ type, balance: total(items.filter((i) => i.type === type)) }))
+    .sort((a, b) => b.balance - a.balance);
+  return { invested, balance, earned: balance - invested, types };
+}

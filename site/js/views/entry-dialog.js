@@ -3,36 +3,11 @@ import { h, icon } from '../ui.js';
 import { formatMoney, parseMoney, moneyInput } from '../money.js';
 import { currentMonth, defaultDate, monthLabel, monthOf, monthsBetween } from '../dates.js';
 import { half } from '../summary.js';
+import { field, toggle } from './form.js';
 import { createEntry, deleteEntry, errorMessage, isRepeating, loadCategories, stopRepeating, updateEntry } from '../data.js';
 
 const KINDS = { salary: 'Salário', other: 'Outra receita' };
 const NOUN = { expense: 'despesa', income: 'receita' };
-let nextId = 0;
-
-// Rótulo + controle + erro. O erro aparece ao sair do campo e some ao corrigir.
-function field(label, control, check, hint) {
-  const id = `campo-${++nextId}`;
-  const error = h('p', { class: 'field-error', id: `${id}-erro`, hidden: true });
-  control.id = id;
-  control.setAttribute('aria-describedby', `${id}-erro`);
-  const show = (message) => {
-    error.textContent = message ?? '';
-    error.hidden = !message;
-    if (message) control.setAttribute('aria-invalid', 'true'); else control.removeAttribute('aria-invalid');
-    return !message;
-  };
-  let touched = false; // sair de um campo intocado não acusa erro
-  control.addEventListener('input', () => { touched = true; show(null); });
-  control.addEventListener('blur', () => touched && show(check?.()));
-  const node = h('div', { class: 'field' }, h('label', { for: id }, label), control, hint, error);
-  return { node, control, validate: () => show(check?.()) };
-}
-
-const toggle = (label, hint) => {
-  const input = h('input', { type: 'checkbox' });
-  return { input, node: h('label', { class: 'check' }, input, h('span', {}, label, hint && h('small', {}, hint))) };
-};
-
 export async function openEntryDialog({ userId, partner, month, type: initialType, entry, onDone }) {
   let type = initialType;
   let busy = false;

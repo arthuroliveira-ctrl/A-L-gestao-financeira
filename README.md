@@ -10,7 +10,7 @@ Projeto pessoal em construção. A versão bilíngue deste README chega na últi
 - [x] Fase 1: estrutura, schema com RLS, login Google e publicação
 - [x] Fase 2: receitas, despesas, categorias e painel individual
 - [x] Fase 3: vínculo do casal, visões Parceiro e Nós
-- [ ] Fase 4: investimentos
+- [x] Fase 4: investimentos
 - [ ] Fase 5: metas, taxas e plano da meta
 - [ ] Fase 6: acabamento, modo demonstração e README completo
 
@@ -45,6 +45,7 @@ O Node só é usado para testar e servir localmente. O site em `site/` não tem 
 - **Categorias dos dois.** Cada pessoa tem as suas. Nas somas, as de mesmo nome viram uma só; renomear só de um lado separa as duas.
 - **Recorrência.** Cada mês gera um lançamento próprio, até o mês atual. Editar um mês não altera os outros, e um mês apagado não volta.
 - **Sobra do mês.** Receitas menos despesas e menos o que foi investido no mês. Lançamentos com data futura dentro do mês já contam.
+- **Investimentos.** O painel conta o aporte, não o saldo. O saldo é atualizado à mão, e resgates ainda não têm lançamento próprio.
 - **Parar de repetir.** Encerra a regra no mês atual. O que já foi lançado continua.
 - **Categorias.** São arquivadas, nunca apagadas, para não perder o histórico. A cor segue a posição da categoria, então não muda de um mês para o outro.
 - **Testes de tela.** Rodam no Chrome contra um Postgres com o schema real, então valem as mesmas permissões da produção.

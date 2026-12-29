@@ -12,3 +12,6 @@ supabase/seed.local.sql
 # Anotações pessoais de planejamento
 contexto-do-projeto.md
 prompt-claude-code*.md
+
+# Rascunhos
+*.tmp.*
