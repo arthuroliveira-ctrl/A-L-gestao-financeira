@@ -1,0 +1,50 @@
+# A&L Gestão Financeira
+
+Gestão e planejamento financeiro para um casal: cada pessoa vê o que é seu, o que é do outro e a soma dos dois.
+Projeto pessoal em construção. A versão bilíngue deste README chega na última fase.
+
+**Stack:** HTML, CSS e JavaScript puros, Supabase (Postgres, Auth e RLS), GitHub Pages e GitHub Actions.
+
+## Estado
+
+- [x] Fase 1: estrutura, schema com RLS, login Google e publicação (código)
+- [ ] Fase 2: receitas, despesas, categorias e painel individual
+- [ ] Fase 3: vínculo do casal, visões Parceiro e Nós
+- [ ] Fase 4: investimentos
+- [ ] Fase 5: metas, taxas e plano da meta
+- [ ] Fase 6: acabamento, modo demonstração e README completo
+
+## Rodar no computador
+
+Requer Node 24 e, para os testes de tela, o Google Chrome.
+
+```bash
+npm install
+npm test     # permissões (Postgres em WASM), taxas e telas
+npm start    # http://localhost:5173/al-gestao-financeira/
+```
+
+O Node só é usado para testar e servir localmente. O site em `site/` não tem etapa de build.
+
+## Configurar do zero
+
+1. **Supabase:** crie um projeto e rode `supabase/schema.sql` no SQL Editor. Depois rode `supabase/seed.example.sql`, trocando os e-mails fictícios pelos dois reais direto no editor.
+2. **Google Cloud:** crie um cliente OAuth do tipo aplicativo da Web. A URI de redirecionamento é `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
+3. **Supabase Auth:** ative o provedor Google e desative o provedor Email. Em URL Configuration, cadastre a URL do GitHub Pages e `http://localhost:5173/al-gestao-financeira/`.
+4. **Front:** preencha `site/js/config.js` com a URL e a chave pública (modelo em `config.example.js`).
+5. **GitHub:** em Settings > Pages, escolha GitHub Actions como fonte. Em Settings > Secrets and variables > Actions, crie `SUPABASE_SECRET_KEY`.
+
+## Decisões
+
+- **Acesso negado no banco.** Toda tabela tem RLS. A função `is_allowed()` confere o e-mail em `auth.users` a cada consulta, então retirar alguém da lista vale na hora. Quem está fora consegue se autenticar no Google, mas não lê nem grava nada.
+- **No máximo duas pessoas.** Cada e-mail autorizado tem uma cor única (índigo ou coral), e só existem duas.
+- **Permissão por coluna.** O app não consegue trocar o dono de um lançamento nem marcar uma despesa como acertada por fora da função `settle_up`.
+- **Divisão de despesas.** O banco guarda o total e a parte do parceiro. A parte de quem pagou é a diferença, então a soma sempre fecha. Despesa já acertada não muda de valor até o acerto ser desfeito por quem recebeu.
+- **Recorrência.** Cada mês gera um lançamento próprio, até o mês atual. Editar um mês não altera os outros, e um mês apagado não volta.
+- **Metas do casal.** Os dois editam. Só quem criou apaga, e apenas se não houver aportes.
+- **Taxas.** A série 432 (Selic) traz uma data de referência futura. Por isso, a idade da taxa é medida por `fetched_at`, a data da coleta.
+- **Dependências do navegador.** O supabase-js vem do CDN com versão fixa e hash de integridade. A fonte Inter é servida pelo próprio site.
+
+## Se as taxas pararem de atualizar
+
+O GitHub desativa agendamentos após 60 dias sem atividade no repositório. Abra a aba **Actions**, escolha **Atualizar taxas**, clique em **Enable workflow** e depois em **Run workflow**.

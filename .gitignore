@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# Preenchido com e-mails reais: nunca versionar
+supabase/seed.sql
+supabase/seed.local.sql
+
+# Anotações pessoais de planejamento
+contexto-do-projeto.md
+prompt-claude-code*.md
