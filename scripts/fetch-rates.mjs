@@ -12,7 +12,9 @@ const SERIES = {
 };
 
 export function parseSgs(series, json) {
-  const row = Array.isArray(json) ? json[0] : null;
+  // A ordem da resposta não é garantida: fica com a data mais recente.
+  const iso = (r) => String(r?.data ?? '').split('/').reverse().join('-');
+  const row = Array.isArray(json) ? json.reduce((a, b) => (iso(b) > iso(a) ? b : a), json[0]) : null;
   const date = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(row?.data ?? '');
   const value = row?.valor?.trim() ? Number(row.valor) : NaN;
   if (!date || !Number.isFinite(value)) throw new Error(`Série ${series}: resposta inesperada`);
@@ -26,9 +28,10 @@ export function authHeaders(key) {
   return key.startsWith('eyJ') ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key };
 }
 
-async function fetchSeries(series) {
-  const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${series}/dados/ultimos/1?formato=json`;
+export async function fetchSeries(series) {
   for (let attempt = 1; ; attempt++) {
+    // ultimos/1 às vezes volta 304 sem conteúdo (visto em 29/12/2026). Pede 2 e muda a URL a cada tentativa.
+    const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${series}/dados/ultimos/${attempt + 1}?formato=json`;
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
       if (!res.ok) throw new Error(`Série ${series}: HTTP ${res.status}`);
@@ -61,8 +64,14 @@ async function main() {
   }
 
   const failures = results.filter((r) => r.status === 'rejected');
-  for (const f of failures) console.error(f.reason.message);
+  for (const f of failures) console.error(`::error::${f.reason.message}`);
   if (failures.length) process.exitCode = 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+// "::error::" faz a mensagem aparecer no resumo da execução no GitHub.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await main().catch((error) => {
+    console.error(`::error::${error.message.replace(/\s+/g, ' ')}`);
+    process.exitCode = 1;
+  });
+}

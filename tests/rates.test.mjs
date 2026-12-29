@@ -21,3 +21,11 @@ test('chave nova vai só em apikey; chave antiga (JWT) também em Authorization'
   assert.deepEqual(authHeaders('sb_secret_x'), { apikey: 'sb_secret_x' });
   assert.deepEqual(authHeaders('eyJx'), { apikey: 'eyJx', Authorization: 'Bearer eyJx' });
 });
+
+test('com vários valores, usa o mais recente em qualquer ordem', () => {
+  const novo = { data: '04/01/2027', valor: '13.65' };
+  const velho = { data: '28/12/2026', valor: '13.90' };
+  const esperado = { series: 4389, ref_date: '2027-01-04', value: 13.65 };
+  assert.deepEqual(parseSgs(4389, [novo, velho]), esperado);
+  assert.deepEqual(parseSgs(4389, [velho, novo]), esperado);
+});
