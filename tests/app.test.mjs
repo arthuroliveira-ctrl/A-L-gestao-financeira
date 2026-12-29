@@ -188,7 +188,9 @@ test('cria, renomeia, arquiva e restaura categoria', async () => {
   await page.getByRole('button', { name: 'Arquivar Gatos' }).click();
   await page.getByRole('button', { name: 'Restaurar Gatos' }).waitFor();
   await page.getByRole('button', { name: 'Lançar', exact: true }).click();
-  const options = await page.getByRole('dialog').getByLabel('Categoria').innerText();
+  const select = page.getByRole('dialog').getByLabel('Categoria');
+  await select.locator('option', { hasText: 'Moradia' }).waitFor({ state: 'attached' }); // a lista chega depois do formulário
+  const options = await select.innerText();
   assert.ok(options.includes('Moradia') && !options.includes('Gatos'));
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Restaurar Gatos' }).click();
