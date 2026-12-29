@@ -27,6 +27,7 @@ export async function createDb() {
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   `);
   await db.exec(await readFile(new URL('../../supabase/schema.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/002-resgates.sql', import.meta.url), 'utf8'));
   await db.exec(`
     insert into auth.users values
       ('${ANA}', 'Ana@exemplo.com', now(), '{"full_name":"Ana Souza"}'),

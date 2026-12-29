@@ -27,7 +27,7 @@ Here, a shared expense is a single record. Each person's view includes only thei
 - **Three views:** me, partner (read-only) and us.
 - **Income and expenses** by category, with monthly recurrences that never duplicate.
 - **Bill splitting**, evenly or by custom amounts, and a running balance of who owes whom.
-- **Investments**, with manually updated balances.
+- **Investments**, with manually updated balances and withdrawals.
 - **Goals with a plan:** how much to save each month, on which day, where to invest and when to review. It compares four common Brazilian fixed-income options by net return, using Central Bank rates.
 - **CSV export**, formatted for Brazilian spreadsheets.
 - Light and dark themes, keyboard navigation, and installable on phones.
@@ -52,7 +52,7 @@ flowchart LR
 |---|---|
 | `site/js/` | Pure logic (`money`, `dates`, `summary`, `plan`), data access (`data`) and routing |
 | `site/js/views/` | Screens and forms |
-| `supabase/schema.sql` | Tables, functions and permissions |
+| `supabase/` | Tables, functions and permissions (`schema.sql` and `migrations/`) |
 | `scripts/` | Local server, rate collector and README screenshots |
 | `tests/` | Logic, permissions and screens |
 
@@ -73,6 +73,7 @@ erDiagram
   profiles ||--o{ investments : ""
   profiles ||--o{ goals : ""
   couples |o--o{ goals : ""
+  investments ||--o{ investment_withdrawals : ""
   goals ||--o{ goal_contributions : ""
   rates
 ```

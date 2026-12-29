@@ -190,7 +190,8 @@ export async function meta(ctx) {
     const [data, rates] = await Promise.all([loadMonth(people.map((p) => p.id), month), loadRates()]);
     const members = people.map((p) => {
       const incomes = data.incomes.filter((r) => r.user_id === p.id);
-      const totals = monthSummary(month, { incomes, expenses: forPerson(data.expenses, p.id), investments: data.investments.filter((r) => r.user_id === p.id) });
+      const totals = monthSummary(month, { incomes, expenses: forPerson(data.expenses, p.id), investments: data.investments.filter((r) => r.user_id === p.id),
+        withdrawals: data.withdrawals.filter((r) => r.user_id === p.id) });
       const payday = incomes.filter((r) => r.kind === 'salary').map((r) => Number(r.occurred_on.slice(8))).sort((a, b) => a - b)[0];
       return { name: p.display_name, income: totals.income, left: totals.left, payday };
     });

@@ -64,7 +64,10 @@ class Query {
         check(db, table, row);
       }
     }
-    if (this.action === 'delete') db[table] = db[table].filter((row) => !found.includes(row));
+    if (this.action === 'delete') {
+      db[table] = db[table].filter((row) => !found.includes(row));
+      if (table === 'investments') db.investment_withdrawals = db.investment_withdrawals.filter((w) => !found.some((row) => row.id === w.investment_id));
+    }
     const sorted = [...found].sort((a, b) => {
       for (const [column, direction] of this.sorts) if (a[column] !== b[column]) return (a[column] < b[column] ? -1 : 1) * direction;
       return 0;
@@ -108,6 +111,16 @@ const FUNCTIONS = {
     for (const expense of pending) expense.settlement_id = id;
     return id;
   },
+  withdraw_investment(db, { p_investment: id, p_amount_cents: amount_cents, p_date: withdrawn_on, p_remaining_cents: remaining }) {
+    Object.assign(db.investments.find((i) => i.id === id), { current_balance_cents: remaining, balance_updated_on: todayIn() });
+    return insertInto(db, 'investment_withdrawals', { investment_id: id, user_id: ANA, amount_cents, withdrawn_on }).id;
+  },
+  undo_withdrawal(db, { p_id: id }) {
+    const gone = db.investment_withdrawals.find((w) => w.id === id);
+    db.investment_withdrawals = db.investment_withdrawals.filter((w) => w !== gone);
+    const item = db.investments.find((i) => i.id === gone.investment_id);
+    Object.assign(item, { current_balance_cents: (item.current_balance_cents ?? 0) + gone.amount_cents, balance_updated_on: todayIn() });
+  },
   undo_settlement(db, { p_id: id }) {
     for (const expense of db.expenses) if (expense.settlement_id === id) expense.settlement_id = null;
     db.settlements = db.settlements.filter((s) => s.id !== id);
@@ -117,7 +130,7 @@ const FUNCTIONS = {
 function seed() {
   const db = {
     profiles: [{ id: ANA, display_name: 'Ana', color: 'indigo' }, { id: LEO, display_name: 'Leo', color: 'coral' }],
-    categories: [], recurrences: [], incomes: [], expenses: [], settlements: [], investments: [], goals: [], goal_contributions: [], couple_invites: [],
+    categories: [], recurrences: [], incomes: [], expenses: [], settlements: [], investments: [], investment_withdrawals: [], goals: [], goal_contributions: [], couple_invites: [],
     // Taxas reais de um dia fixo, marcadas como exemplo na tela. O app de verdade lê as atuais no banco.
     rates: [[432, 13.75], [4389, 13.65], [13522, 4.82], [195, 0.6714]]
       .map(([series, value]) => ({ series, value, ref_date: '2026-12-29', fetched_at: '2026-12-29T12:00:00Z', example: true })),
@@ -154,7 +167,8 @@ function seed() {
   insertInto(db, 'incomes', { user_id: ANA, kind: 'other', description: 'Projeto avulso', amount_cents: 65000, occurred_on: on(back(1), 20) });
 
   const invest = (user_id, type, institution, amount_cents, month, extra) => insertInto(db, 'investments', { user_id, type, institution, amount_cents, invested_on: on(month, 6), ...extra });
-  invest(ANA, 'tesouro_selic', 'Corretora Exemplo', 150000, back(5), { current_balance_cents: 158240, balance_updated_on: today });
+  const treasury = invest(ANA, 'tesouro_selic', 'Corretora Exemplo', 150000, back(5), { current_balance_cents: 118240, balance_updated_on: today });
+  insertInto(db, 'investment_withdrawals', { investment_id: treasury.id, user_id: ANA, amount_cents: 40000, withdrawn_on: on(back(1), 15) });
   invest(ANA, 'cdb', 'Banco Exemplo', 60000, now, { cdi_percent: 110 });
   invest(LEO, 'lci_lca', 'Banco Exemplo', 120000, back(3), { cdi_percent: 92, current_balance_cents: 123510, balance_updated_on: today });
 

@@ -31,6 +31,12 @@ export const EXPORTS = {
     return [['Data', 'Pessoa', 'Tipo', 'Instituição', 'Valor aportado', '% do CDI', 'Saldo informado', 'Data do saldo'],
       rows.map((r) => [date(r.invested_on), nameOf(both, r.user_id), TYPES[r.type], r.institution, csvMoney(r.amount_cents), decimal(r.cdi_percent), csvMoney(r.current_balance_cents), date(r.balance_updated_on)])];
   },
+  Resgates: async (both) => {
+    const [rows, investments] = await Promise.all([loadTable('investment_withdrawals', 'withdrawn_on'), loadTable('investments', 'invested_on')]);
+    const source = new Map(investments.map((i) => [i.id, i]));
+    return [['Data', 'Pessoa', 'Tipo', 'Instituição', 'Valor resgatado'],
+      rows.map((r) => [date(r.withdrawn_on), nameOf(both, r.user_id), TYPES[source.get(r.investment_id)?.type] ?? '', source.get(r.investment_id)?.institution ?? '', csvMoney(r.amount_cents)])];
+  },
   Metas: async (both) => {
     const rows = await loadTable('goals', 'start_on');
     return [['Nome', 'De quem', 'Início', 'Valor alvo', 'Já guardado no início', 'Prazo em meses', 'Valor mensal', 'Arquivada'],

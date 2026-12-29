@@ -51,9 +51,9 @@ const investments = [{ amount_cents: 100000, invested_on: '2026-12-10' }];
 
 test('sobra do mês é receitas menos despesas e investido', () => {
   assert.deepEqual(monthSummary('2026-12', { incomes, expenses, investments }),
-    { income: 500000, expense: 200000, invested: 100000, left: 200000 });
+    { income: 500000, expense: 200000, invested: 100000, withdrawn: 0, left: 200000 });
   assert.deepEqual(monthSummary('2026-08', { incomes, expenses, investments }),
-    { income: 0, expense: 0, invested: 0, left: 0 });
+    { income: 0, expense: 0, invested: 0, withdrawn: 0, left: 0 });
 });
 
 test('gasto por categoria: só o mês, na ordem das categorias e com cor fixa', () => {

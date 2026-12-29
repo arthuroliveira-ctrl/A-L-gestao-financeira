@@ -60,13 +60,14 @@ export async function loadPanel({ people, owners, month }) {
   await ensureRecurrences();
   const from = `${addMonths(month, -5)}-01`;
   const [, to] = monthRange(month);
-  const [categories, incomes, expenses, investments] = await Promise.all([
+  const [categories, incomes, expenses, investments, withdrawals] = await Promise.all([
     loadSharedCategories(owners),
     between('incomes', 'user_id,amount_cents,occurred_on', 'occurred_on', from, to, ownedBy(people)),
     between('expenses', `${SHARES},occurred_on,category_id`, 'occurred_on', from, to, expensesOf(people)),
     between('investments', 'user_id,amount_cents,invested_on', 'invested_on', from, to, ownedBy(people)),
+    between('investment_withdrawals', 'user_id,amount_cents,withdrawn_on', 'withdrawn_on', from, to, ownedBy(people)),
   ]);
-  return { categories, incomes, expenses, investments };
+  return { categories, incomes, expenses, investments, withdrawals };
 }
 
 const COMMON = 'id,user_id,amount_cents,description,occurred_on,recurrence_id,recurrence:recurrences(end_month)';
@@ -115,6 +116,7 @@ const EXPORT_COLUMNS = {
   expenses: 'id,user_id,partner_id,category_id,amount_cents,description,occurred_on,split,partner_share_cents,settlement_id,recurrence_id',
   categories: 'id,name',
   investments: 'id,user_id,type,institution,amount_cents,invested_on,cdi_percent,current_balance_cents,balance_updated_on',
+  investment_withdrawals: 'id,investment_id,user_id,amount_cents,withdrawn_on',
   goals: 'id,owner_id,couple_id,name,target_cents,initial_cents,term_months,monthly_cents,start_on,archived',
   goal_contributions: 'id,goal_id,user_id,amount_cents,contributed_on',
 };
@@ -130,6 +132,11 @@ export const loadInvestments = (people) => all(() => client.from('investments')
 export const saveInvestment = (userId, id, values) => (id
   ? changeOne(client.from('investments').update(values).eq('id', id))
   : run(client.from('investments').insert({ user_id: userId, ...values })));
+export const loadWithdrawals = (people) => all(() => client.from('investment_withdrawals').select('id,investment_id,user_id,amount_cents,withdrawn_on')
+  .in('user_id', people).order('withdrawn_on', { ascending: false }).order('id'));
+export const withdraw = (id, { amount, date, remaining }) => run(client.rpc('withdraw_investment',
+  { p_investment: id, p_amount_cents: amount, p_date: date, p_remaining_cents: remaining }));
+export const undoWithdrawal = (id) => run(client.rpc('undo_withdrawal', { p_id: id }));
 export const deleteInvestment = (id) => changeOne(client.from('investments').delete().eq('id', id));
 
 // ---- metas: a RLS devolve as minhas, as do parceiro e as do casal
@@ -165,12 +172,13 @@ export const deleteContribution = (id) => changeOne(client.from('goal_contributi
 export async function loadMonth(people, month) {
   await ensureRecurrences();
   const [from, to] = monthRange(month);
-  const [incomes, expenses, investments] = await Promise.all([
+  const [incomes, expenses, investments, withdrawals] = await Promise.all([
     between('incomes', 'user_id,kind,amount_cents,occurred_on', 'occurred_on', from, to, ownedBy(people)),
     between('expenses', `${SHARES},occurred_on`, 'occurred_on', from, to, expensesOf(people)),
     between('investments', 'user_id,amount_cents,invested_on', 'invested_on', from, to, ownedBy(people)),
+    between('investment_withdrawals', 'user_id,amount_cents,withdrawn_on', 'withdrawn_on', from, to, ownedBy(people)),
   ]);
-  return { incomes, expenses, investments };
+  return { incomes, expenses, investments, withdrawals };
 }
 
 // O valor buscado por último de cada série. ref_date da Selic pode ser futura.

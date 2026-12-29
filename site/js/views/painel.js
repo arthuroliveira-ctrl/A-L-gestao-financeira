@@ -19,7 +19,8 @@ function highlight(totals) {
     h('p', { class: 'highlight-label' }, 'Sobra do mês'),
     h('p', { class: 'highlight-value' }, formatMoney(totals.left)),
     h('dl', { class: `figures${long ? ' figures-long' : ''}` }, figures.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value)))),
-    h('p', { class: 'hint' }, 'Sobra é o que resta das receitas depois das despesas e do que foi investido.'));
+    h('p', { class: 'hint' }, 'Sobra é o que resta das receitas depois das despesas e do que foi investido.'),
+    totals.withdrawn > 0 && h('p', { class: 'hint' }, `Investido já desconta ${formatMoney(totals.withdrawn)} resgatados no mês.`));
 }
 
 const categoriesPanel = (rows, { month, view }) => h('section', { class: 'panel' },
@@ -120,6 +121,7 @@ export async function painel(ctx) {
       incomes: data.incomes.filter((r) => r.user_id === id),
       expenses: forPerson(data.expenses, id),
       investments: data.investments.filter((r) => r.user_id === id),
+      withdrawals: data.withdrawals.filter((r) => r.user_id === id),
     }));
     return [
       pageHead('Nós', ctx),

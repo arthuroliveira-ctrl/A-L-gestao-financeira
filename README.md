@@ -27,7 +27,7 @@ Aqui, uma despesa dividida é um lançamento só. Na visão de cada pessoa entra
 - **Três visões:** Eu, parceiro (só leitura) e Nós.
 - **Receitas e despesas** por categoria, com recorrência mensal que não duplica.
 - **Divisão de contas**, meio a meio ou com outros valores, e acerto de quem deve a quem.
-- **Investimentos**, com saldo atualizado à mão.
+- **Investimentos**, com saldo atualizado à mão e resgates.
 - **Metas com plano:** quanto guardar por mês, em que dia, onde aplicar e quando revisar. Compara poupança, Tesouro Selic, CDB e LCI/LCA pelo valor líquido, com taxas do Banco Central.
 - **Exportação em CSV**, pronta para o Excel em português.
 - Temas claro e escuro, navegação por teclado e instalação no celular.
@@ -52,7 +52,7 @@ flowchart LR
 |---|---|
 | `site/js/` | Regras puras (`money`, `dates`, `summary`, `plan`), acesso a dados (`data`) e navegação |
 | `site/js/views/` | Telas e formulários |
-| `supabase/schema.sql` | Tabelas, funções e permissões |
+| `supabase/` | Tabelas, funções e permissões (`schema.sql` e `migrations/`) |
 | `scripts/` | Servidor local, coleta de taxas e imagens do README |
 | `tests/` | Regras, permissões e telas |
 
@@ -73,6 +73,7 @@ erDiagram
   profiles ||--o{ investments : ""
   profiles ||--o{ goals : ""
   couples |o--o{ goals : ""
+  investments ||--o{ investment_withdrawals : ""
   goals ||--o{ goal_contributions : ""
   rates
 ```
@@ -106,7 +107,7 @@ O Node só é usado para testar e servir localmente. Os testes de tela rodam no 
 
 ## Configurar do zero
 
-1. **Supabase:** crie um projeto e rode `supabase/schema.sql` no SQL Editor. Depois rode `supabase/seed.example.sql`, trocando os e-mails fictícios pelos dois reais direto no editor.
+1. **Supabase:** crie um projeto e rode `supabase/schema.sql` no SQL Editor e, em seguida, os arquivos de `supabase/migrations/` em ordem. Depois rode `supabase/seed.example.sql`, trocando os e-mails fictícios pelos dois reais direto no editor.
 2. **Google Cloud:** crie um cliente OAuth do tipo aplicativo da Web. A URI de redirecionamento é `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
 3. **Supabase Auth:** ative o provedor Google e desative o provedor Email. Em URL Configuration, cadastre a URL do GitHub Pages e `http://localhost:5173/al-gestao-financeira/`.
 4. **Front:** preencha `site/js/config.js` com a URL e a chave pública (modelo em `config.example.js`).
@@ -120,7 +121,7 @@ O Node só é usado para testar e servir localmente. Os testes de tela rodam no 
 - **Categorias dos dois.** Cada pessoa tem as suas. Nas somas, as de mesmo nome viram uma só; renomear só de um lado separa as duas.
 - **Recorrência.** Cada mês gera um lançamento próprio, até o mês atual. Editar um mês não altera os outros, e um mês apagado não volta.
 - **Sobra do mês.** Receitas menos despesas e menos o que foi investido no mês. Lançamentos com data futura dentro do mês já contam.
-- **Investimentos.** O painel conta o aporte, não o saldo. O saldo é atualizado à mão, e resgates ainda não têm lançamento próprio.
+- **Investimentos.** O painel conta o aporte, não o saldo. O saldo é atualizado à mão. O resgate desconta do investido no mês e volta para a sobra, sem virar receita; ele e o novo saldo são gravados juntos por uma função do banco.
 - **Parar de repetir.** Encerra a regra no mês atual. O que já foi lançado continua.
 - **Categorias.** São arquivadas, nunca apagadas, para não perder o histórico. A cor segue a posição da categoria, então não muda de um mês para o outro.
 - **Testes de tela.** Rodam no Chrome contra um Postgres com o schema real, então valem as mesmas permissões da produção.

@@ -5,11 +5,13 @@ const COLORS = 8; // cores de categoria validadas; da nona em diante, cinza (0)
 export const sum = (rows) => rows.reduce((total, row) => total + row.amount_cents, 0);
 const inMonth = (rows, month, field = 'occurred_on') => rows.filter((row) => monthOf(row[field]) === month);
 
-export function monthSummary(month, { incomes, expenses, investments }) {
+export function monthSummary(month, { incomes, expenses, investments, withdrawals = [] }) {
   const income = sum(inMonth(incomes, month));
   const expense = sum(inMonth(expenses, month));
-  const invested = sum(inMonth(investments, month, 'invested_on'));
-  return { income, expense, invested, left: income - expense - invested };
+  // Resgate é investimento a menos: o dinheiro volta para a sobra sem virar receita.
+  const withdrawn = sum(inMonth(withdrawals, month, 'withdrawn_on'));
+  const invested = sum(inMonth(investments, month, 'invested_on')) - withdrawn;
+  return { income, expense, invested, withdrawn, left: income - expense - invested };
 }
 
 const isOf = (row, category) => (category.ids ?? [category.id]).includes(row.category_id);
@@ -61,13 +63,14 @@ export function evolution(month, { incomes, expenses }) {
 }
 
 // Sem saldo informado, vale o que foi aportado (e não conta como rendimento).
-export function portfolio(items) {
+export function portfolio(items, withdrawals = []) {
   const value = (item) => item.current_balance_cents ?? item.amount_cents;
   const total = (rows) => rows.reduce((all, item) => all + value(item), 0);
   const invested = sum(items);
+  const withdrawn = sum(withdrawals);
   const balance = total(items);
   const types = [...new Set(items.map((i) => i.type))]
     .map((type) => ({ type, balance: total(items.filter((i) => i.type === type)) }))
     .sort((a, b) => b.balance - a.balance);
-  return { invested, balance, earned: balance - invested, types };
+  return { invested, withdrawn, balance, earned: balance + withdrawn - invested, types };
 }

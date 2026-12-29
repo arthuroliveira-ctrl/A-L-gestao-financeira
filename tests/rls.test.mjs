@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createDb, as, link, ANA, LEO, INTRUSO } from './helpers/db.mjs';
 
 const TABLES = ['allowed_emails', 'profiles', 'couples', 'couple_members', 'couple_invites', 'categories',
-  'recurrences', 'incomes', 'expenses', 'settlements', 'investments', 'goals', 'goal_contributions', 'rates'];
+  'recurrences', 'incomes', 'expenses', 'settlements', 'investments', 'investment_withdrawals', 'goals', 'goal_contributions', 'rates'];
 const DENIED = /permission denied|row-level security/;
 
 let db, anaCat, leoCat;

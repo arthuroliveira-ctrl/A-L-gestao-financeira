@@ -31,8 +31,8 @@ test('carteira: sem saldo informado vale o aporte, e só quem tem saldo entra no
     { type: 'cdb', amount_cents: 100000, current_balance_cents: 110000 },
     { type: 'cdb', amount_cents: 50000, current_balance_cents: null },
     { type: 'poupanca', amount_cents: 20000, current_balance_cents: 19000 },
-  ]), { invested: 170000, balance: 179000, earned: 9000, types: [{ type: 'cdb', balance: 160000 }, { type: 'poupanca', balance: 19000 }] });
-  assert.deepEqual(portfolio([]), { invested: 0, balance: 0, earned: 0, types: [] });
+  ]), { invested: 170000, withdrawn: 0, balance: 179000, earned: 9000, types: [{ type: 'cdb', balance: 160000 }, { type: 'poupanca', balance: 19000 }] });
+  assert.deepEqual(portfolio([]), { invested: 0, withdrawn: 0, balance: 0, earned: 0, types: [] });
 });
 
 test('registra um CDB, atualiza o saldo à mão e apaga', async () => {
