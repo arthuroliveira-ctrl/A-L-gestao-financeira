@@ -1,21 +1,27 @@
 import { loginError } from './login-error.js'; // antes de api.js: o cliente lê a URL ao ser criado
 import { client, isConfigured, signIn, signOut, bootstrap } from './api.js';
-import { parseHash } from './router.js';
+import { resetData } from './data.js';
 import { deniedView, errorView, loadingView, loginView, setupView } from './views/gate.js';
-import { shellView } from './views/shell.js';
+import { createShell } from './views/shell.js';
 
 const app = document.getElementById('app');
 const show = (view) => app.replaceChildren(view);
 
 let user;            // undefined = ainda não sabemos; null = ninguém logado
 let me = null;       // resposta do bootstrap
+let shell = null;    // app aberto, depois do login
 let message = loginError;
 
 function render() {
+  shell = null;
+  document.querySelector('dialog')?.close(); // sessão mudou com o formulário aberto
   if (!user) return show(loginView({ message, onSignIn: signIn }));
   if (!me) return show(loadingView());
   if (!me.allowed) return show(deniedView({ email: user.email, onSignOut: signOut }));
-  show(shellView(parseHash(location.hash).route, { me, email: user.email, onSignOut: signOut }));
+  resetData();
+  shell = createShell({ me, email: user.email, onSignOut: signOut });
+  show(shell.node);
+  shell.render({ initial: true });
 }
 
 async function load() {
@@ -51,9 +57,5 @@ if (!isConfigured) {
 } else {
   // setTimeout: chamar o Supabase dentro deste callback pode travar o cliente.
   client.auth.onAuthStateChange((_event, session) => setTimeout(onSession, 0, session));
-  addEventListener('hashchange', () => {
-    if (!me?.allowed) return;
-    render();
-    app.querySelector('h1')?.focus();
-  });
+  addEventListener('hashchange', () => shell?.render());
 }

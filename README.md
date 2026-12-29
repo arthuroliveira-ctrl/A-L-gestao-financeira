@@ -7,8 +7,8 @@ Projeto pessoal em construção. A versão bilíngue deste README chega na últi
 
 ## Estado
 
-- [x] Fase 1: estrutura, schema com RLS, login Google e publicação (código)
-- [ ] Fase 2: receitas, despesas, categorias e painel individual
+- [x] Fase 1: estrutura, schema com RLS, login Google e publicação
+- [x] Fase 2: receitas, despesas, categorias e painel individual
 - [ ] Fase 3: vínculo do casal, visões Parceiro e Nós
 - [ ] Fase 4: investimentos
 - [ ] Fase 5: metas, taxas e plano da meta
@@ -41,9 +41,13 @@ O Node só é usado para testar e servir localmente. O site em `site/` não tem 
 - **Permissão por coluna.** O app não consegue trocar o dono de um lançamento nem marcar uma despesa como acertada por fora da função `settle_up`.
 - **Divisão de despesas.** O banco guarda o total e a parte do parceiro. A parte de quem pagou é a diferença, então a soma sempre fecha. Despesa já acertada não muda de valor até o acerto ser desfeito por quem recebeu.
 - **Recorrência.** Cada mês gera um lançamento próprio, até o mês atual. Editar um mês não altera os outros, e um mês apagado não volta.
+- **Sobra do mês.** Receitas menos despesas e menos o que foi investido no mês. Lançamentos com data futura dentro do mês já contam.
+- **Parar de repetir.** Encerra a regra no mês atual. O que já foi lançado continua.
+- **Categorias.** São arquivadas, nunca apagadas, para não perder o histórico. A cor segue a posição da categoria, então não muda de um mês para o outro.
+- **Testes de tela.** Rodam no Chrome contra um Postgres com o schema real, então valem as mesmas permissões da produção.
 - **Metas do casal.** Os dois editam. Só quem criou apaga, e apenas se não houver aportes.
 - **Taxas.** A série 432 (Selic) traz uma data de referência futura. Por isso, a idade da taxa é medida por `fetched_at`, a data da coleta.
-- **Dependências do navegador.** O supabase-js vem do CDN com versão fixa e hash de integridade. A fonte Inter é servida pelo próprio site.
+- **Dependências do navegador.** O supabase-js e o Chart.js vêm do CDN com versão fixa e hash de integridade. A fonte Inter é servida pelo próprio site.
 
 ## Se as taxas pararem de atualizar
 

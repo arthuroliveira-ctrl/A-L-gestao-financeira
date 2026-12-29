@@ -13,6 +13,13 @@ export function h(tag, props = {}, ...children) {
 const ICONS = {
   home: ['M3 11.5 12 4l9 7.5', 'M5.5 10v10h13V10'],
   user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M4.5 20.5a7.5 7.5 0 0 1 15 0'],
+  plus: ['M12 5v14M5 12h14'],
+  close: ['M6 6l12 12M18 6 6 18'],
+  left: ['M14.5 6 8.5 12l6 6'],
+  right: ['M9.5 6l6 6-6 6'],
+  in: ['M12 4v12M7 11l5 5 5-5', 'M5 20h14'],
+  out: ['M12 16V4M7 9l5-5 5 5', 'M5 20h14'],
+  repeat: ['M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3', 'M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3'],
   moon: ['M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z'],
   sun: ['M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19'],
 };
@@ -34,8 +41,8 @@ function path(d, attrs) {
   return node;
 }
 
-export function icon(name) {
-  const node = svg(22);
+export function icon(name, size = 22) {
+  const node = svg(size);
   node.append(...ICONS[name].map((d) => path(d, { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8,
     'stroke-linecap': 'round', 'stroke-linejoin': 'round' })));
   return node;
