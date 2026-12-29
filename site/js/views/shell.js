@@ -5,6 +5,8 @@ import { href, parseHash } from '../router.js';
 import { openEntryDialog } from './entry-dialog.js';
 import { failure } from './parts.js';
 import { conta } from './conta.js';
+import { metas, openGoalDialog } from './metas.js';
+import { meta, openContributionDialog } from './meta.js';
 import { investimentos, openInvestmentDialog } from './investimentos.js';
 import { painel } from './painel.js';
 import { despesas, receitas } from './lancamentos.js';
@@ -15,9 +17,11 @@ const NAV = [
   { route: 'receitas', label: 'Receitas', icon: 'in' },
   { route: 'despesas', label: 'Despesas', icon: 'out' },
   { route: 'investimentos', label: 'Investir', icon: 'invest' },
+  { route: 'metas', label: 'Metas', icon: 'goal' },
 ];
 
-const PAGES = { painel, receitas, despesas, investimentos, categorias, conta };
+const PAGES = { painel, receitas, despesas, investimentos, metas, meta, categorias, conta };
+const PARENT = { categorias: 'despesas', meta: 'metas' }; // telas de dentro de outra
 
 export function createShell({ me, email, onSignOut, onLinked }) {
   let at;
@@ -41,7 +45,7 @@ export function createShell({ me, email, onSignOut, onLinked }) {
   const links = NAV.map((item) => h('a', {}, icon(item.icon), item.label));
   const account = h('a', { class: 'icon-button', 'aria-label': 'Conta', title: 'Conta' }, icon('user'));
   const addLabel = h('span', {}, 'Lançar');
-  const ADD = { investimentos: ['Investir', () => openInvestment()] };
+  const ADD = { investimentos: ['Investir', () => openInvestment()], metas: ['Nova meta', () => openGoal()], meta: ['Nova meta', () => openGoal()] };
   const add = h('button', { type: 'button', class: 'add', 'data-key': 'lancar',
     onclick: () => (ADD[at.route]?.[1] ?? (() => openEntry(at.route === 'receitas' ? 'income' : 'expense')))() }, icon('plus'), addLabel);
   const node = h('div', { class: 'shell' },
@@ -63,6 +67,9 @@ export function createShell({ me, email, onSignOut, onLinked }) {
 
   const openInvestment = (investment) => openInvestmentDialog({ userId: profile.id, month: at.month, investment, onDone: refresh });
 
+  const openGoal = (goal, hasContributions) => openGoalDialog({ me, view: at.view, month: at.month, goal, hasContributions, onDone: refresh });
+  const openContribution = (goal, contribution) => openContributionDialog({ userId: profile.id, goal, contribution, onDone: refresh });
+
   // Troca o conteúdo sem perder o lugar de quem usa teclado ou leitor de tela.
   function show(content, moved) {
     const key = document.activeElement?.dataset?.key;
@@ -78,7 +85,7 @@ export function createShell({ me, email, onSignOut, onLinked }) {
     at = where();
     NAV.forEach((item, i) => {
       links[i].href = href(item.route, { month: at.month, view: at.view });
-      const active = item.route === at.route || (item.route === 'despesas' && at.route === 'categorias');
+      const active = item.route === (PARENT[at.route] ?? at.route);
       if (active) links[i].setAttribute('aria-current', 'page'); else links[i].removeAttribute('aria-current');
     });
     addLabel.textContent = ADD[at.route]?.[0] ?? 'Lançar';
@@ -86,7 +93,7 @@ export function createShell({ me, email, onSignOut, onLinked }) {
     if (at.route === 'conta') account.setAttribute('aria-current', 'page'); else account.removeAttribute('aria-current');
     views.forEach(([view], i) => {
       const personal = ['conta', 'categorias'].includes(at.route); // telas só minhas: o seletor leva aos dados
-      viewLinks[i].href = href(personal ? 'painel' : at.route, { month: at.month, view });
+      viewLinks[i].href = href(personal ? 'painel' : PARENT[at.route] ?? at.route, { month: at.month, view });
       if (view === at.view && !personal) viewLinks[i].setAttribute('aria-current', 'page'); else viewLinks[i].removeAttribute('aria-current');
     });
     const moved = at.route !== shownRoute;
@@ -99,7 +106,7 @@ export function createShell({ me, email, onSignOut, onLinked }) {
     try {
       const person = at.view === 'parceiro' ? partner : profile;
       content = await PAGES[at.route]({
-        ...at, me, person, both, email, onSignOut, onLinked, openEntry, openInvestment, refresh, notify,
+        ...at, me, person, both, email, onSignOut, onLinked, openEntry, openInvestment, openGoal, openContribution, refresh, notify,
         people: at.view === 'nos' ? both.map((p) => p.id) : [person.id],
         owners: [person, ...both.filter((p) => p !== person)].map((p) => p.id), // donos das categorias
       });

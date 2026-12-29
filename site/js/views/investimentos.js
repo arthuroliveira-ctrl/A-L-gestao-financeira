@@ -91,7 +91,7 @@ export async function investimentos(ctx) {
     h('section', { class: 'highlight', 'aria-label': 'Resumo da carteira' },
       h('p', { class: 'highlight-label' }, 'Saldo da carteira hoje'),
       h('p', { class: 'highlight-value' }, formatMoney(balance)),
-      h('dl', { class: 'figures' }, [['Total aportado', invested], ['Rendimento', earned], ['Aportado no mês', inMonth]]
+      h('dl', { class: 'figures' }, [['Total aportado', invested], ['Rendimento', earned], ['No mês', inMonth]]
         .map(([label, cents]) => h('div', {}, h('dt', {}, label), h('dd', {}, formatMoney(cents))))),
       h('p', { class: 'hint' }, `O mês escolhido (${monthLabel(ctx.month)}${ctx.month === currentMonth() ? ', o atual' : ''}) muda só o valor aportado no mês. O rendimento conta apenas os saldos que você atualizou.`)),
     types.length > 1 && h('section', { class: 'panel' }, h('h2', {}, 'Por tipo'),

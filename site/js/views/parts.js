@@ -4,8 +4,8 @@ import { addMonths, currentMonth, monthLabel } from '../dates.js';
 import { href } from '../router.js';
 import { errorMessage } from '../data.js';
 
-export function pageHead(title, { route, month, category, view }) {
-  const link = (target, props, ...content) => h('a', { href: href(route, { month: target, category, view }), ...props }, ...content);
+export function pageHead(title, { route, month, category, view, id }) {
+  const link = (target, props, ...content) => h('a', { href: href(route, { month: target, category, view, id }), ...props }, ...content);
   return h('div', { class: 'page-head' },
     h('h1', { tabindex: '-1' }, title),
     h('div', { class: 'months', role: 'group', 'aria-label': 'Mês' },

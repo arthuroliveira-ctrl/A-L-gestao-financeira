@@ -1,6 +1,7 @@
 // Leitura e gravação no Supabase. Quem decide o que cada um pode fazer é o banco.
 import { client } from './api.js';
 import { mergeCategories } from './summary.js';
+import { SERIES } from './finance-config.js';
 import { addMonths, currentMonth, monthOf, monthRange } from './dates.js';
 
 const PAGE = 1000; // o Supabase corta respostas maiores que isto
@@ -117,6 +118,54 @@ export const saveInvestment = (userId, id, values) => (id
   : run(client.from('investments').insert({ user_id: userId, ...values })));
 export const deleteInvestment = (id) => changeOne(client.from('investments').delete().eq('id', id));
 
+// ---- metas: a RLS devolve as minhas, as do parceiro e as do casal
+const GOAL = 'id,owner_id,couple_id,name,target_cents,initial_cents,term_months,monthly_cents,division,start_on,archived';
+const CONTRIBUTION = 'id,goal_id,user_id,amount_cents,contributed_on';
+export async function loadGoals() {
+  const [goals, contributions] = await Promise.all([
+    all(() => client.from('goals').select(GOAL).order('created_at').order('id')),
+    all(() => client.from('goal_contributions').select(CONTRIBUTION).order('id')),
+  ]);
+  return { goals, contributions };
+}
+export async function loadGoal(id) {
+  if (!/^[0-9a-f-]{36}$/i.test(id ?? '')) return { goal: null, contributions: [] };
+  const [[goal], contributions] = await Promise.all([
+    run(client.from('goals').select(GOAL).eq('id', id)),
+    all(() => client.from('goal_contributions').select(CONTRIBUTION).eq('goal_id', id).order('contributed_on', { ascending: false }).order('id')),
+  ]);
+  return { goal: goal ?? null, contributions };
+}
+export async function saveGoal(id, values) {
+  if (id) { await changeOne(client.from('goals').update(values).eq('id', id)); return id; }
+  const [created] = await run(client.from('goals').insert(values).select('id'));
+  return created.id;
+}
+export const deleteGoal = (id) => changeOne(client.from('goals').delete().eq('id', id));
+export const saveContribution = (userId, goalId, id, values) => (id
+  ? changeOne(client.from('goal_contributions').update(values).eq('id', id))
+  : run(client.from('goal_contributions').insert({ goal_id: goalId, user_id: userId, ...values })));
+export const deleteContribution = (id) => changeOne(client.from('goal_contributions').delete().eq('id', id));
+
+// Só o necessário para a sobra de um mês.
+export async function loadMonth(people, month) {
+  await ensureRecurrences();
+  const [from, to] = monthRange(month);
+  const [incomes, expenses, investments] = await Promise.all([
+    between('incomes', 'user_id,kind,amount_cents,occurred_on', 'occurred_on', from, to, ownedBy(people)),
+    between('expenses', `${SHARES},occurred_on`, 'occurred_on', from, to, expensesOf(people)),
+    between('investments', 'user_id,amount_cents,invested_on', 'invested_on', from, to, ownedBy(people)),
+  ]);
+  return { incomes, expenses, investments };
+}
+
+// O valor buscado por último de cada série. ref_date da Selic pode ser futura.
+export async function loadRates() {
+  const rows = await Promise.all(Object.values(SERIES).map((series) => run(client.from('rates')
+    .select('series,ref_date,value,fetched_at').eq('series', series).order('fetched_at', { ascending: false }).order('ref_date', { ascending: false }).limit(1))));
+  return Object.fromEntries(rows.flat().map((rate) => [rate.series, rate]));
+}
+
 // ---- casal: a RLS só devolve o que é meu ou do meu parceiro
 export async function loadSettlement() {
   await ensureRecurrences();
@@ -137,6 +186,7 @@ export const createInvite = () => run(client.rpc('create_invite'));
 export const acceptInvite = (code) => run(client.rpc('accept_invite', { p_code: code }));
 
 export function errorMessage(error) {
+  if (error.code === '23503') return 'Esta meta já tem aportes. Arquive em vez de apagar.';
   if (error.code === '23505') return 'Já existe uma categoria com esse nome. Confira também as arquivadas.';
   if (error.code === 'P0001') return error.message; // mensagens escritas por nós
   if (error.code) return 'O banco recusou a alteração. Atualize a página e tente de novo.';

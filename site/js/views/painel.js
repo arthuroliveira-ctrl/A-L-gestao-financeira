@@ -3,8 +3,10 @@ import { formatMoney } from '../money.js';
 import { dayLabel, monthLabel, monthShort, todayIn } from '../dates.js';
 import { balance, byCategory, byCategoryAndPerson, evolution, forPerson, monthSummary } from '../summary.js';
 import { categoryChart, evolutionChart } from '../charts.js';
-import { loadPanel, loadSettlement, settleUp, undoSettlement } from '../data.js';
+import { loadGoals, loadPanel, loadSettlement, settleUp, undoSettlement } from '../data.js';
 import { href } from '../router.js';
+import { goalsOf } from '../goals.js';
+import { goalCard } from './metas.js';
 import { confirmDialog, pageHead } from './parts.js';
 
 const percent = (share) => (share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`);
@@ -101,9 +103,16 @@ function settlementPanel({ pending, last }, { me, refresh }) {
       mine && h('button', { type: 'button', class: 'link', 'data-key': 'desfazer', onclick: undo }, 'Desfazer')));
 }
 
+function goalsPanel({ goals, contributions }, ctx) {
+  const shown = goalsOf(goals, ctx).filter((g) => !g.archived);
+  return shown.length > 0 && h('section', { class: 'panel' }, h('h2', {}, 'Metas'),
+    h('ul', { class: 'goals' }, shown.map((goal) => goalCard(goal, contributions, ctx))));
+}
+
 export async function painel(ctx) {
   const { month, view, person, both } = ctx;
-  const [data, settlement] = await Promise.all([loadPanel(ctx), both.length > 1 && view !== 'parceiro' ? loadSettlement() : null]);
+  const [data, settlement, allGoals] = await Promise.all([loadPanel(ctx), both.length > 1 && view !== 'parceiro' ? loadSettlement() : null, loadGoals()]);
+  const goals = goalsPanel(allGoals, ctx);
   const settle = settlement && settlementPanel(settlement, ctx);
 
   if (view === 'nos') {
@@ -118,8 +127,9 @@ export async function painel(ctx) {
       contributionPanel(totals, ctx),
       settle,
       sharedCategoriesPanel(byCategoryAndPerson(month, data.expenses, data.categories, both.map((p) => p.id)), ctx),
+      goals,
       evolutionPanel(evolution(month, data)),
-    ];
+    ].filter(Boolean);
   }
 
   const own = { ...data, expenses: forPerson(data.expenses, person.id) };
@@ -128,6 +138,7 @@ export async function painel(ctx) {
     highlight(monthSummary(month, own)),
     settle,
     categoriesPanel(byCategory(month, own.expenses, own.categories), ctx),
+    goals,
     evolutionPanel(evolution(month, own)),
   ].filter(Boolean);
 }

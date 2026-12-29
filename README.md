@@ -11,7 +11,7 @@ Projeto pessoal em construção. A versão bilíngue deste README chega na últi
 - [x] Fase 2: receitas, despesas, categorias e painel individual
 - [x] Fase 3: vínculo do casal, visões Parceiro e Nós
 - [x] Fase 4: investimentos
-- [ ] Fase 5: metas, taxas e plano da meta
+- [x] Fase 5: metas, taxas e plano da meta
 - [ ] Fase 6: acabamento, modo demonstração e README completo
 
 ## Rodar no computador
@@ -49,6 +49,9 @@ O Node só é usado para testar e servir localmente. O site em `site/` não tem 
 - **Parar de repetir.** Encerra a regra no mês atual. O que já foi lançado continua.
 - **Categorias.** São arquivadas, nunca apagadas, para não perder o histórico. A cor segue a posição da categoria, então não muda de um mês para o outro.
 - **Testes de tela.** Rodam no Chrome contra um Postgres com o schema real, então valem as mesmas permissões da produção.
+- **Plano da meta.** As contas ficam em `site/js/plan.js` e as regras (faixas do IR, produtos, prazos) em `site/js/finance-config.js`. O alvo é líquido: o imposto é calculado aporte por aporte. Mês de 30 dias para a idade do aporte, o que nunca favorece o resultado.
+- **Escolha do investimento.** Regra fixa, sem IA: LCI/LCA só entra a partir de 12 meses, por causa da carência. Entre as opções restantes, vence a de menor aporte (ou menor prazo).
+- **Aporte em meta não muda a sobra.** Ele registra progresso. Só o que é lançado em Investir desconta da sobra, para nada ser contado duas vezes.
 - **Metas do casal.** Os dois editam. Só quem criou apaga, e apenas se não houver aportes.
 - **Taxas.** A série 432 (Selic) traz uma data de referência futura. Por isso, a idade da taxa é medida por `fetched_at`, a data da coleta.
 - **Dependências do navegador.** O supabase-js e o Chart.js vêm do CDN com versão fixa e hash de integridade. A fonte Inter é servida pelo próprio site.

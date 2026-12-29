@@ -40,9 +40,9 @@ export function moneyField(label, { value, optional = false, zero = false, big =
 }
 
 export function segmented(legend, name, options, selected, onchange) {
-  return h('fieldset', { class: 'segmented' }, h('legend', { class: 'segmented-legend' }, legend),
-    options.map(([value, text]) => h('label', {},
-      h('input', { type: 'radio', name, value, checked: value === selected, onchange: () => onchange(value) }), h('span', {}, text))));
+  return h('fieldset', { class: 'choice' }, h('legend', {}, legend),
+    h('div', { class: 'segmented' }, options.map(([value, text]) => h('label', {},
+      h('input', { type: 'radio', name, value, checked: value === selected, onchange: () => onchange(value) }), h('span', {}, text)))));
 }
 
 // Abre o formulário. `save` grava e devolve a mensagem de sucesso; `remove` é opcional.

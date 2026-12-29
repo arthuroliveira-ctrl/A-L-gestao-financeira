@@ -13,6 +13,7 @@ export function h(tag, props = {}, ...children) {
 const ICONS = {
   home: ['M3 11.5 12 4l9 7.5', 'M5.5 10v10h13V10'],
   invest: ['M4 19V5M4 19h16', 'M8 15l4-4 3 3 5-6'],
+  goal: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'],
   user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M4.5 20.5a7.5 7.5 0 0 1 15 0'],
   plus: ['M12 5v14M5 12h14'],
   close: ['M6 6l12 12M18 6 6 18'],

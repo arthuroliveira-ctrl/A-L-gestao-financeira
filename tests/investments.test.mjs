@@ -80,7 +80,7 @@ test('mostra a carteira toda, o aporte do mês, e o do parceiro só para leitura
   await add(LEO, 'lci_lca', 70000, `${month}-01`);
   const page = await enter('#/investimentos');
   await has(page, 'R$ 500,00');
-  await has(page, 'Aportado no mês R$ 300,00');
+  await has(page, 'No mês R$ 300,00');
   await page.getByRole('link', { name: 'Leo' }).click();
   await has(page, 'LCI ou LCA');
   assert.equal(await page.getByRole('main').getByRole('button').count(), 0);
