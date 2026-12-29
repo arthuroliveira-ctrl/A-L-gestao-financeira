@@ -1,6 +1,7 @@
 // Estrutura de depois do login: barra inferior no celular, menu lateral no computador.
 import { h, icon } from '../ui.js';
 import { themeButton } from '../theme.js';
+import { isDemo } from '../api.js';
 import { href, parseHash } from '../router.js';
 import { openEntryDialog } from './entry-dialog.js';
 import { failure } from './parts.js';
@@ -21,6 +22,7 @@ const NAV = [
 ];
 
 const PAGES = { painel, receitas, despesas, investimentos, metas, meta, categorias, conta };
+const TITLES = { painel: 'Painel', receitas: 'Receitas', despesas: 'Despesas', investimentos: 'Investimentos', metas: 'Metas', meta: 'Meta', categorias: 'Categorias', conta: 'Conta' };
 const PARENT = { categorias: 'despesas', meta: 'metas' }; // telas de dentro de outra
 
 export function createShell({ me, email, onSignOut, onLinked }) {
@@ -34,7 +36,9 @@ export function createShell({ me, email, onSignOut, onLinked }) {
   const main = h('main', { class: 'content' });
   const views = partner ? [['eu', 'Eu', profile.color], ['parceiro', partner.display_name, partner.color], ['nos', 'Nós', 'green']] : [];
   const viewLinks = views.map(([, label, color]) => h('a', { class: `view view-${color}` }, h('span', {}, label)));
-  const stage = h('div', { class: 'stage' }, partner && h('nav', { class: 'views', 'aria-label': 'De quem são os dados' }, viewLinks), main);
+  const stage = h('div', { class: 'stage' },
+    isDemo && h('aside', { class: 'demo-bar', 'aria-label': 'Aviso' }, h('span', {}, 'Demonstração com dados fictícios. Recarregar volta ao início.'), h('a', { class: 'link', href: './' }, 'Sair da demonstração')),
+    partner && h('nav', { class: 'views', 'aria-label': 'De quem são os dados' }, viewLinks), main);
 
   // Sem vínculo, só existe a visão Eu.
   const where = () => {
@@ -83,6 +87,7 @@ export function createShell({ me, email, onSignOut, onLinked }) {
   async function render({ initial = false, silent = false } = {}) {
     const mine = ++turn;
     at = where();
+    document.title = `${TITLES[at.route]} | A&L Gestão Financeira`;
     NAV.forEach((item, i) => {
       links[i].href = href(item.route, { month: at.month, view: at.view });
       const active = item.route === (PARENT[at.route] ?? at.route);

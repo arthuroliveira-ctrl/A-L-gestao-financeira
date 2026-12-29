@@ -1,18 +1,95 @@
 # A&L Gestão Financeira
 
+[![Testar e publicar](https://github.com/arthuroliveira-ctrl/A-L-gestao-financeira/actions/workflows/deploy.yml/badge.svg)](https://github.com/arthuroliveira-ctrl/A-L-gestao-financeira/actions/workflows/deploy.yml)
+
+Português | [English](README.en.md)
+
 Gestão e planejamento financeiro para um casal: cada pessoa vê o que é seu, o que é do outro e a soma dos dois.
-Projeto pessoal em construção. A versão bilíngue deste README chega na última fase.
 
-**Stack:** HTML, CSS e JavaScript puros, Supabase (Postgres, Auth e RLS), GitHub Pages e GitHub Actions.
+**[Abrir a demonstração](https://arthuroliveira-ctrl.github.io/A-L-gestao-financeira/?demo)**: não precisa de login. Os dados são fictícios e ficam só no navegador.
 
-## Estado
+<p>
+  <img src="docs/painel-nos.png" width="240" alt="Painel do casal, com a soma dos dois e a parte de cada um">
+  <img src="docs/despesas.png" width="240" alt="Lista de despesas no tema escuro">
+  <img src="docs/meta.png" width="240" alt="Plano da meta do casal, em cinco passos">
+</p>
 
-- [x] Fase 1: estrutura, schema com RLS, login Google e publicação
-- [x] Fase 2: receitas, despesas, categorias e painel individual
-- [x] Fase 3: vínculo do casal, visões Parceiro e Nós
-- [x] Fase 4: investimentos
-- [x] Fase 5: metas, taxas e plano da meta
-- [ ] Fase 6: acabamento, modo demonstração e README completo
+<img src="docs/computador.png" width="740" alt="Painel individual no computador, no tema escuro">
+
+## O problema
+
+Um casal que divide contas costuma ter duas dificuldades: saber quanto cada um gastou de verdade e planejar uma meta em conjunto. Somar duas planilhas conta duas vezes o que foi dividido, e quem pagou o aluguel parece gastar mais do que gasta.
+
+Aqui, uma despesa dividida é um lançamento só. Na visão de cada pessoa entra apenas a parte dela; na visão "Nós", o total aparece uma vez.
+
+## O que faz
+
+- **Três visões:** Eu, parceiro (só leitura) e Nós.
+- **Receitas e despesas** por categoria, com recorrência mensal que não duplica.
+- **Divisão de contas**, meio a meio ou com outros valores, e acerto de quem deve a quem.
+- **Investimentos**, com saldo atualizado à mão.
+- **Metas com plano:** quanto guardar por mês, em que dia, onde aplicar e quando revisar. Compara poupança, Tesouro Selic, CDB e LCI/LCA pelo valor líquido, com taxas do Banco Central.
+- Temas claro e escuro, navegação por teclado e instalação no celular.
+
+As simulações são educativas e não são recomendação de investimento.
+
+## Arquitetura
+
+HTML, CSS e JavaScript puros (ES modules), sem framework e sem etapa de build. O navegador fala direto com o Supabase, e **quem decide o que cada um pode ver ou alterar é o banco**.
+
+```mermaid
+flowchart LR
+  N["Navegador"] -->|"login Google"| A["Supabase Auth"]
+  N -->|"consultas"| P["Postgres + RLS"]
+  G["GitHub Actions"] -->|"testa e publica"| H["GitHub Pages"]
+  H --> N
+  B["Banco Central (SGS)"] -->|"taxas, 1x por dia"| G
+  G -->|"grava as taxas"| P
+```
+
+| Pasta | Conteúdo |
+|---|---|
+| `site/js/` | Regras puras (`money`, `dates`, `summary`, `plan`), acesso a dados (`data`) e navegação |
+| `site/js/views/` | Telas e formulários |
+| `supabase/schema.sql` | Tabelas, funções e permissões |
+| `scripts/` | Servidor local, coleta de taxas e imagens do README |
+| `tests/` | Regras, permissões e telas |
+
+## Modelo de dados
+
+```mermaid
+erDiagram
+  profiles ||--o| couple_members : ""
+  couples ||--|{ couple_members : ""
+  profiles ||--o{ categories : ""
+  profiles ||--o{ recurrences : ""
+  profiles ||--o{ incomes : ""
+  profiles ||--o{ expenses : ""
+  categories ||--o{ expenses : ""
+  recurrences ||--o{ incomes : ""
+  recurrences ||--o{ expenses : ""
+  settlements |o--o{ expenses : ""
+  profiles ||--o{ investments : ""
+  profiles ||--o{ goals : ""
+  couples |o--o{ goals : ""
+  goals ||--o{ goal_contributions : ""
+  rates
+```
+
+- Dinheiro é sempre um inteiro em centavos.
+- A despesa guarda o total e a parte do parceiro. A parte de quem pagou é a diferença, então a soma sempre fecha.
+- O acerto é um registro à parte: não vira receita nem despesa.
+
+## Segurança
+
+- **Tudo negado por padrão.** Toda tabela tem Row Level Security, e cada permissão é explícita.
+- **Só dois e-mails entram.** A lista é conferida em `auth.users` a cada consulta, não no token, então retirar alguém vale na hora. Quem está fora consegue se autenticar no Google, mas não lê nem grava nada.
+- **Permissão por coluna.** O app não consegue trocar o dono de um lançamento nem marcar uma despesa como acertada por fora da função do banco.
+- **Chave secreta só no GitHub Actions Secrets.** O `config.js` tem apenas a URL e a chave pública.
+- **Navegador:** Content Security Policy restritiva, bibliotecas com versão fixa e hash de integridade, e nenhum texto de usuário vira HTML.
+- **Demonstração isolada:** usa dados em memória e não faz nenhuma requisição ao banco.
+
+Os testes simulam os dois usuários e um terceiro, e comprovam essas regras.
 
 ## Rodar no computador
 
@@ -20,11 +97,11 @@ Requer Node 24 e, para os testes de tela, o Google Chrome.
 
 ```bash
 npm install
-npm test     # permissões (Postgres em WASM), taxas e telas
-npm start    # http://localhost:5173/al-gestao-financeira/
+npm test
+npm start    # http://localhost:5173/al-gestao-financeira/?demo
 ```
 
-O Node só é usado para testar e servir localmente. O site em `site/` não tem etapa de build.
+O Node só é usado para testar e servir localmente. Os testes de tela rodam no Chrome contra um Postgres em WebAssembly com o schema real, então valem as mesmas permissões da produção.
 
 ## Configurar do zero
 
@@ -34,11 +111,8 @@ O Node só é usado para testar e servir localmente. O site em `site/` não tem 
 4. **Front:** preencha `site/js/config.js` com a URL e a chave pública (modelo em `config.example.js`).
 5. **GitHub:** em Settings > Pages, escolha GitHub Actions como fonte. Em Settings > Secrets and variables > Actions, crie `SUPABASE_SECRET_KEY`.
 
-## Decisões
+## Outras decisões
 
-- **Acesso negado no banco.** Toda tabela tem RLS. A função `is_allowed()` confere o e-mail em `auth.users` a cada consulta, então retirar alguém da lista vale na hora. Quem está fora consegue se autenticar no Google, mas não lê nem grava nada.
-- **No máximo duas pessoas.** Cada e-mail autorizado tem uma cor única (índigo ou coral), e só existem duas.
-- **Permissão por coluna.** O app não consegue trocar o dono de um lançamento nem marcar uma despesa como acertada por fora da função `settle_up`.
 - **Divisão de despesas.** O banco guarda o total e a parte do parceiro. A parte de quem pagou é a diferença, então a soma sempre fecha. Despesa já acertada não muda de valor até o acerto ser desfeito por quem recebeu.
 - **Metade com centavo ímpar.** O centavo que sobra fica com quem pagou.
 - **Acerto.** O saldo soma as despesas divididas de todos os meses. Se ele mudar entre abrir a tela e confirmar, o banco recusa o acerto.
@@ -55,6 +129,7 @@ O Node só é usado para testar e servir localmente. O site em `site/` não tem 
 - **Metas do casal.** Os dois editam. Só quem criou apaga, e apenas se não houver aportes.
 - **Taxas.** A série 432 (Selic) traz uma data de referência futura. Por isso, a idade da taxa é medida por `fetched_at`, a data da coleta.
 - **Dependências do navegador.** O supabase-js e o Chart.js vêm do CDN com versão fixa e hash de integridade. A fonte Inter é servida pelo próprio site.
+- **Demonstração.** Imita em memória só o que o app usa do Supabase. As taxas são de um dia fixo e aparecem marcadas como exemplo.
 
 ## Se as taxas pararem de atualizar
 

@@ -127,11 +127,12 @@ function premisesPanel(rates) {
   const known = Object.values(rates);
   const show = (name, series, unit) => rates[series] && `${name} ${decimal(rates[series].value, 4)}% ${unit}`;
   const oldest = known.map((r) => r.fetched_at).sort()[0];
-  const stale = oldest && Date.now() - new Date(oldest) > STALE_RATE_DAYS * 86_400_000;
+  const example = known.some((r) => r.example); // só no modo demonstração
+  const stale = !example && oldest && Date.now() - new Date(oldest) > STALE_RATE_DAYS * 86_400_000;
   return h('section', { class: 'panel' },
     h('h2', {}, 'Premissas'),
     stale && h('p', { class: 'notice' }, 'As taxas foram buscadas há mais de 3 dias. O plano usa o último valor salvo. O README explica como reativar a atualização na aba Actions do GitHub.'),
-    known.length ? h('p', {}, `Taxas buscadas em ${dateLabel(todayIn(new Date(oldest)))} no Banco Central: ${
+    known.length ? h('p', {}, `${example ? 'Taxas de exemplo, de' : 'Taxas buscadas em'} ${dateLabel(todayIn(new Date(oldest)))}${example ? '' : ' no Banco Central'}: ${
       [show('Selic', SERIES.selic, 'ao ano'), show('CDI', SERIES.cdi, 'ao ano'), show('poupança', SERIES.savings, 'ao mês'), show('inflação (IPCA)', SERIES.ipca, 'em 12 meses')].filter(Boolean).join('; ')}.`)
       : h('p', {}, 'As taxas ainda não foram carregadas. O plano está sem rendimento.'),
     h('ul', { class: 'premises' }, [

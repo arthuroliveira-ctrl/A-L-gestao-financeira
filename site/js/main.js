@@ -1,5 +1,5 @@
 import { loginError } from './login-error.js'; // antes de api.js: o cliente lê a URL ao ser criado
-import { client, isConfigured, signIn, signOut, bootstrap } from './api.js';
+import { client, demoUser, isConfigured, isDemo, signIn, signOut, bootstrap } from './api.js';
 import { parseHash } from './router.js';
 import { resetData } from './data.js';
 import { deniedView, errorView, loadingView, loginView, setupView } from './views/gate.js';
@@ -15,6 +15,7 @@ let message = loginError;
 
 function render() {
   shell = null;
+  document.title = 'A&L Gestão Financeira';
   document.querySelector('dialog')?.close(); // sessão mudou com o formulário aberto
   if (!user) return show(loginView({ message, onSignIn: signIn }));
   if (!me) return show(loadingView());
@@ -53,11 +54,12 @@ function onSession(session) {
   }
 }
 
-if (!isConfigured) {
+if (!isConfigured && !isDemo) {
   show(setupView());
 } else {
+  if (isDemo) onSession({ user: demoUser });
   // setTimeout: chamar o Supabase dentro deste callback pode travar o cliente.
-  client.auth.onAuthStateChange((_event, session) => setTimeout(onSession, 0, session));
+  else client.auth.onAuthStateChange((_event, session) => setTimeout(onSession, 0, session));
   // Ao voltar para o app, busca o que o parceiro lançou (ou se ele aceitou o convite).
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden || !shell || document.querySelector('dialog')) return;

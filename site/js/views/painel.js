@@ -58,10 +58,10 @@ function sharedCategoriesPanel(rows, { month, both }) {
   const bar = (row) => {
     const parts = both.map((p, i) => [p, row.parts[i]]);
     return h('li', {}, h('button', { type: 'button', class: 'bar-row',
-      'aria-label': `${row.name}, ${formatMoney(row.total)} no total: ${parts.map(([p, cents]) => `${p.display_name} ${formatMoney(cents)}`).join(', ')}` },
+      'aria-label': `${row.name} ${formatMoney(row.total)}: ${parts.map(([p, cents]) => `${p.display_name} ${formatMoney(cents)}`).join(', ')}` },
     h('span', { class: 'bar-head' }, h('span', { class: 'legend-name' }, row.name), h('span', { class: 'legend-value' }, formatMoney(row.total))),
     h('span', { class: 'bar' }, parts.filter(([, cents]) => cents > 0).map(([p, cents]) => segment(cents, p.color))),
-    h('span', { class: 'tip' }, parts.map(([p, cents]) => h('span', {}, h('span', { class: `dot dot-${p.color}` }), h('span', { class: 'legend-name' }, p.display_name), formatMoney(cents))),
+    h('span', { class: 'tip', 'aria-hidden': 'true' }, parts.map(([p, cents]) => h('span', {}, h('span', { class: `dot dot-${p.color}` }), h('span', { class: 'legend-name' }, p.display_name), formatMoney(cents))),
       h('span', { class: 'tip-total' }, h('span', { class: 'legend-name' }, 'Total'), formatMoney(row.total)))));
   };
   return h('section', { class: 'panel' }, h('h2', {}, 'Gastos por categoria'),

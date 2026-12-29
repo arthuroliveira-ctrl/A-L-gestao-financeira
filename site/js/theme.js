@@ -7,6 +7,7 @@ export function themeButton() {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('al-tema', root.dataset.theme); } catch { /* vale só nesta visita */ }
     paint();
+    window.paintThemeColor();
     dispatchEvent(new Event('al-tema')); // os gráficos releem as cores
   } });
   const paint = () => {
