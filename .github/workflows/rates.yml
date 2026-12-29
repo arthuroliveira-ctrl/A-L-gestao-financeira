@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: '23 9 * * *' # todo dia, 06h23 em São Paulo
   workflow_dispatch:
+  push: # confere a coleta quando ela muda
+    branches: [main]
+    paths: [scripts/fetch-rates.mjs, .github/workflows/rates.yml]
 
 permissions:
   contents: read
