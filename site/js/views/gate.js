@@ -30,7 +30,10 @@ export function loginView({ message, onSignIn }) {
     h('h1', {}, 'A&L Gestão Financeira'),
     alert,
     actionButton({ class: 'button button-google' }, [googleLogo(), 'Entrar com Google'], onSignIn, fail),
-    h('p', { class: 'hint' }, 'Acesso restrito às contas autorizadas')));
+    h('p', { class: 'hint' }, 'Acesso restrito às contas autorizadas'),
+    h('div', { class: 'gate-demo' },
+      h('a', { class: 'button button-primary', href: './?demo' }, 'Ver demonstração'),
+      h('p', { class: 'hint' }, 'Sem cadastro, com dados fictícios'))));
 }
 
 export const deniedView = ({ email, onSignOut }) => gate(
@@ -45,7 +48,7 @@ export const errorView = ({ onRetry }) => gate(
 
 export const setupView = () => gate(
   h('h1', {}, 'Falta conectar o banco'),
-  h('p', { class: 'lead' }, 'Preencha a URL e a chave pública do Supabase em ', h('strong', {}, 'js/config.js'), '. O passo a passo está no README.'));
+  h('p', { class: 'lead' }, 'Preencha a URL e a chave pública do Supabase em ', h('strong', {}, 'js/config.js'), '. O passo a passo está em docs/tecnico.md.'));
 
 export const loadingView = () => h('main', { class: 'gate' },
   h('p', { class: 'loading', role: 'status' }, 'Carregando…'));

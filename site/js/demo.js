@@ -3,10 +3,10 @@
 import { addMonths, currentMonth, monthOf, todayIn } from './dates.js';
 import { balance } from './summary.js';
 
-const ANA = '00000000-0000-4000-8000-00000000000a';
-const LEO = '00000000-0000-4000-8000-00000000000b';
+const ARTHUR = '00000000-0000-4000-8000-00000000000a';
+const LARISSA = '00000000-0000-4000-8000-00000000000b';
 const COUPLE = '00000000-0000-4000-8000-0000000000cc';
-export const DEMO_USER = { id: ANA, email: 'ana@exemplo.com' };
+export const DEMO_USER = { id: ARTHUR, email: 'arthur@exemplo.com' };
 
 const DEFAULTS = {
   categories: () => ({ position: 100, archived: false }),
@@ -16,7 +16,7 @@ const DEFAULTS = {
   investments: () => ({ institution: '', cdi_percent: null, current_balance_cents: null, balance_updated_on: null }),
   goals: () => ({ couple_id: null, initial_cents: 0, term_months: null, monthly_cents: null, division: 'equal', start_on: todayIn(), archived: false }),
 };
-const partnerOf = (id) => (id === ANA ? LEO : ANA);
+const partnerOf = (id) => (id === ARTHUR ? LARISSA : ARTHUR);
 const failure = (code, message) => Object.assign(new Error(message), { code });
 
 function insertInto(db, table, values) {
@@ -105,15 +105,15 @@ const FUNCTIONS = {
   materialize_recurrences: materialize,
   settle_up(db, { p_expected_cents: expected }) {
     const pending = db.expenses.filter((e) => e.split && !e.settlement_id);
-    const net = balance(pending, ANA);
+    const net = balance(pending, ARTHUR);
     if (net !== expected) throw failure('P0001', 'O saldo mudou. Atualize a tela e confira o novo valor.');
-    const { id } = insertInto(db, 'settlements', { from_user: LEO, to_user: ANA, amount_cents: net });
+    const { id } = insertInto(db, 'settlements', { from_user: LARISSA, to_user: ARTHUR, amount_cents: net });
     for (const expense of pending) expense.settlement_id = id;
     return id;
   },
   withdraw_investment(db, { p_investment: id, p_amount_cents: amount_cents, p_date: withdrawn_on, p_remaining_cents: remaining }) {
     Object.assign(db.investments.find((i) => i.id === id), { current_balance_cents: remaining, balance_updated_on: todayIn() });
-    return insertInto(db, 'investment_withdrawals', { investment_id: id, user_id: ANA, amount_cents, withdrawn_on }).id;
+    return insertInto(db, 'investment_withdrawals', { investment_id: id, user_id: ARTHUR, amount_cents, withdrawn_on }).id;
   },
   undo_withdrawal(db, { p_id: id }) {
     const gone = db.investment_withdrawals.find((w) => w.id === id);
@@ -129,7 +129,7 @@ const FUNCTIONS = {
 
 function seed() {
   const db = {
-    profiles: [{ id: ANA, display_name: 'Ana', color: 'indigo' }, { id: LEO, display_name: 'Leo', color: 'coral' }],
+    profiles: [{ id: ARTHUR, display_name: 'Arthur', color: 'indigo' }, { id: LARISSA, display_name: 'Larissa', color: 'coral' }],
     categories: [], recurrences: [], incomes: [], expenses: [], settlements: [], investments: [], investment_withdrawals: [], goals: [], goal_contributions: [], couple_invites: [],
     // Taxas reais de um dia fixo, marcadas como exemplo na tela. O app de verdade lê as atuais no banco.
     rates: [[432, 13.75], [4389, 13.65], [13522, 4.82], [195, 0.6714]]
@@ -137,7 +137,7 @@ function seed() {
   };
   const names = ['Moradia', 'Contas fixas', 'Transporte', 'Alimentação', 'Saúde', 'Educação', 'Lazer', 'Compras', 'Outros'];
   const ids = {};
-  for (const owner of [ANA, LEO]) names.forEach((name, i) => { ids[owner + name] = insertInto(db, 'categories', { owner_id: owner, name, position: i + 1 }).id; });
+  for (const owner of [ARTHUR, LARISSA]) names.forEach((name, i) => { ids[owner + name] = insertInto(db, 'categories', { owner_id: owner, name, position: i + 1 }).id; });
 
   const now = currentMonth();
   const today = todayIn();
@@ -146,40 +146,46 @@ function seed() {
   const on = (month, day) => { const date = `${month}-${String(day).padStart(2, '0')}`; return date > today ? today : date; };
   const repeat = (user_id, kind, description, amount_cents, day, extra) =>
     insertInto(db, 'recurrences', { user_id, kind, description, amount_cents, day, start_month: `${back(5)}-01`, ...extra });
-  repeat(ANA, 'income', 'Salário', 420000, 5, { income_kind: 'salary' });
-  repeat(LEO, 'income', 'Salário', 380000, 5, { income_kind: 'salary' });
-  repeat(ANA, 'expense', 'Aluguel', 160000, 8, { category_id: ids[`${ANA}Moradia`], split: true, partner_share_cents: 80000 });
-  repeat(LEO, 'expense', 'Luz e internet', 25980, 10, { category_id: ids[`${LEO}Contas fixas`], split: true, partner_share_cents: 12990 });
-  repeat(ANA, 'expense', 'Curso de inglês', 18900, 12, { category_id: ids[`${ANA}Educação`] });
+  repeat(ARTHUR, 'income', 'Salário', 420000, 5, { income_kind: 'salary' });
+  repeat(LARISSA, 'income', 'Salário', 380000, 5, { income_kind: 'salary' });
+  repeat(ARTHUR, 'expense', 'Aluguel', 160000, 8, { category_id: ids[`${ARTHUR}Moradia`], split: true, partner_share_cents: 80000 });
+  repeat(LARISSA, 'expense', 'Luz e internet', 25980, 10, { category_id: ids[`${LARISSA}Contas fixas`], split: true, partner_share_cents: 12990 });
+  repeat(ARTHUR, 'expense', 'Curso de inglês', 18900, 12, { category_id: ids[`${ARTHUR}Educação`] });
 
   const spend = (user_id, month, day, category, description, amount_cents, share = null) => check(db, 'expenses', insertInto(db, 'expenses', {
     user_id, category_id: ids[user_id + category], description, amount_cents, occurred_on: on(month, day), split: share !== null, partner_share_cents: share ?? 0 }));
   for (let i = 5; i >= 0; i--) {
     const month = back(i);
     const vary = (cents) => cents + ((i * 37) % 11) * 410 - 1600; // variação fixa, para a demo ser sempre igual
-    spend(LEO, month, 3, 'Alimentação', 'Mercado', vary(64280), Math.floor(vary(64280) / 2));
-    spend(ANA, month, 9, 'Transporte', 'Ônibus e metrô', vary(17600));
-    spend(LEO, month, 11, 'Transporte', 'Combustível', vary(24000));
-    spend(ANA, month, 14, 'Lazer', 'Cinema e jantar', vary(15800), Math.floor(vary(15800) / 2));
-    if (i % 2 === 0) spend(ANA, month, 16, 'Saúde', 'Farmácia', vary(8790));
-    if (i % 3 === 0) spend(LEO, month, 18, 'Compras', 'Tênis', vary(32990));
+    spend(LARISSA, month, 3, 'Alimentação', 'Mercado', vary(64280), Math.floor(vary(64280) / 2));
+    spend(ARTHUR, month, 9, 'Transporte', 'Ônibus e metrô', vary(17600));
+    spend(LARISSA, month, 11, 'Transporte', 'Combustível', vary(24000));
+    spend(ARTHUR, month, 14, 'Lazer', 'Cinema e jantar', vary(15800), Math.floor(vary(15800) / 2));
+    if (i % 2 === 0) spend(ARTHUR, month, 16, 'Saúde', 'Farmácia', vary(8790));
+    if (i % 3 === 0) spend(LARISSA, month, 18, 'Compras', 'Tênis', vary(32990));
   }
-  insertInto(db, 'incomes', { user_id: ANA, kind: 'other', description: 'Projeto avulso', amount_cents: 65000, occurred_on: on(back(1), 20) });
+  insertInto(db, 'incomes', { user_id: ARTHUR, kind: 'other', description: 'Projeto avulso', amount_cents: 65000, occurred_on: on(back(1), 20) });
 
   const invest = (user_id, type, institution, amount_cents, month, extra) => insertInto(db, 'investments', { user_id, type, institution, amount_cents, invested_on: on(month, 6), ...extra });
-  const treasury = invest(ANA, 'tesouro_selic', 'Corretora Exemplo', 150000, back(5), { current_balance_cents: 118240, balance_updated_on: today });
-  insertInto(db, 'investment_withdrawals', { investment_id: treasury.id, user_id: ANA, amount_cents: 40000, withdrawn_on: on(back(1), 15) });
-  invest(ANA, 'cdb', 'Banco Exemplo', 60000, now, { cdi_percent: 110 });
-  invest(LEO, 'lci_lca', 'Banco Exemplo', 120000, back(3), { cdi_percent: 92, current_balance_cents: 123510, balance_updated_on: today });
+  const treasury = invest(ARTHUR, 'tesouro_selic', 'Corretora Exemplo', 150000, back(5), { current_balance_cents: 118240, balance_updated_on: today });
+  insertInto(db, 'investment_withdrawals', { investment_id: treasury.id, user_id: ARTHUR, amount_cents: 40000, withdrawn_on: on(back(1), 15) });
+  invest(ARTHUR, 'cdb', 'Banco Exemplo', 60000, now, { cdi_percent: 110 });
+  invest(LARISSA, 'lci_lca', 'Banco Exemplo', 120000, back(3), { cdi_percent: 92, current_balance_cents: 123510, balance_updated_on: today });
 
   const goal = (values, contributions) => {
     const { id } = insertInto(db, 'goals', { start_on: `${back(3)}-01`, ...values });
     for (const [user_id, month, amount_cents] of contributions) insertInto(db, 'goal_contributions', { goal_id: id, user_id, amount_cents, contributed_on: on(month, 6) });
   };
-  goal({ owner_id: ANA, couple_id: COUPLE, name: 'Viagem dos dois', target_cents: 1000000, initial_cents: 80000, term_months: 15, division: 'income' },
-    [3, 2, 1].flatMap((n) => [[ANA, back(n), 32000], [LEO, back(n), 29000]]));
-  goal({ owner_id: ANA, name: 'Notebook', target_cents: 450000, monthly_cents: 35000 }, [[ANA, back(2), 35000], [ANA, back(1), 35000]]);
-  goal({ owner_id: LEO, name: 'Curso de fotografia', target_cents: 180000, term_months: 9 }, [[LEO, back(1), 20000]]);
+  goal({ owner_id: ARTHUR, couple_id: COUPLE, name: 'Viagem dos dois', target_cents: 1000000, initial_cents: 80000, term_months: 15, division: 'income' },
+    [3, 2, 1].flatMap((n) => [[ARTHUR, back(n), 32000], [LARISSA, back(n), 29000]]));
+  goal({ owner_id: ARTHUR, name: 'Notebook', target_cents: 450000, monthly_cents: 35000 }, [[ARTHUR, back(2), 35000], [ARTHUR, back(1), 35000]]);
+  goal({ owner_id: LARISSA, name: 'Curso de fotografia', target_cents: 180000, term_months: 9 }, [[LARISSA, back(1), 20000]]);
+
+  // Os meses anteriores já começam acertados: o saldo em aberto é só o do mês atual.
+  materialize(db);
+  const past = db.expenses.filter((e) => e.split && monthOf(e.occurred_on) < now);
+  const { id } = insertInto(db, 'settlements', { from_user: LARISSA, to_user: ARTHUR, amount_cents: balance(past, ARTHUR), created_at: `${back(1)}-28T12:00:00Z` });
+  for (const expense of past) expense.settlement_id = id;
   return db;
 }
 

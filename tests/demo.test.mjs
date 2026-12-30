@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { noOverflow, open } from './helpers/browser.mjs';
 import { createDemoClient, DEMO_USER } from '../site/js/demo.js';
+import { currentMonth } from '../site/js/dates.js';
 import { balance } from '../site/js/summary.js';
 
 const rows = async (query) => { const { data, error } = await query; assert.equal(error, null); return data; };
@@ -30,6 +31,13 @@ test('demonstração: acerto zera o saldo, desfazer devolve, e valor errado é r
   assert.equal(balance(await pending(), DEMO_USER.id), net);
 });
 
+test('demonstração: começa com os meses anteriores acertados', async () => {
+  const demo = createDemoClient();
+  const open = await rows(demo.from('expenses').select('*').eq('split', true).is('settlement_id', null));
+  assert.ok(open.length > 0);
+  assert.ok(open.every((e) => e.occurred_on.startsWith(currentMonth())));
+});
+
 test('demonstração: categoria repetida é recusada, como no banco', async () => {
   const { error } = await createDemoClient().from('categories').insert({ owner_id: DEMO_USER.id, name: ' moradia ' });
   assert.equal(error.code, '23505');
@@ -40,10 +48,10 @@ test('?demo abre sem login, passa por todas as telas e nunca fala com o Supabase
   const calls = [];
   page.on('request', (r) => r.url().includes('supabase.co') && calls.push(r.url()));
   await page.reload();
-  await page.getByRole('heading', { name: 'Olá, Ana' }).waitFor();
+  await page.getByRole('heading', { name: 'Olá, Arthur' }).waitFor();
   await page.getByText('Demonstração com dados fictícios').waitFor();
   assert.equal(await page.title(), 'Painel | A&L Gestão Financeira');
-  for (const view of ['Eu', 'Leo', 'Nós']) {
+  for (const view of ['Eu', 'Larissa', 'Nós']) {
     for (const name of ['Painel', 'Receitas', 'Despesas', 'Investir', 'Metas']) {
       await page.getByRole('link', { name, exact: true }).click();
       await page.getByRole('link', { name: view, exact: true }).click();
