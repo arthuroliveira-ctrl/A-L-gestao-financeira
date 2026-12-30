@@ -31,6 +31,15 @@ test('visitante vê só o login, e o botão leva ao Google com a volta no subcam
   assert.deepEqual(page.errors, []);
 });
 
+test('a tela de login leva à demonstração, sem passar pelo Google', async () => {
+  const page = await open();
+  await page.getByRole('link', { name: 'Ver demonstração' }).click();
+  await page.getByText('Demonstração com dados fictícios').waitFor();
+  await page.getByRole('heading', { name: 'Olá, Arthur' }).waitFor();
+  assert.ok(new URL(page.url()).searchParams.has('demo'));
+  assert.deepEqual(page.errors, []);
+});
+
 test('login cancelado mostra mensagem e limpa a URL', async () => {
   const page = await open({ query: '?error=access_denied&error_description=x' });
   await page.getByRole('alert').waitFor();
